@@ -2,20 +2,23 @@ export const counts = [2, 3, 4, 5, 6] as const
 export type Count = (typeof counts)[number]
 export const domains = {
   2: { name: 'Linear', angles: [180] },
-  3: { name: 'Trigonal planar', angles: [120] },
+  3: { name: 'Trigonal Planar', angles: [120] },
   4: { name: 'Tetrahedral', angles: [109.5] },
-  5: { name: 'Trigonal bipyramidal', angles: [90, 120, 180] },
+  5: { name: 'Trigonal Bipyramid', angles: [90, 120, 180] },
   6: { name: 'Octahedral', angles: [90, 180] },
 } as const
 export type ElectronGeometry = (typeof domains)[Count]['name']
 export type Shape =
   | ElectronGeometry
   | 'Bent'
-  | 'Trigonal pyramidal'
+  | 'Trigonal Pyramid'
   | 'Seesaw'
-  | 'T-shaped'
-  | 'Square pyramidal'
-  | 'Square planar'
+  | 'T-shape'
+  | 'Square Pyramid'
+  | 'Square Planar'
+// The supplied IB HL chart annotates selected angles, including qualitative
+// compression. These annotations are separate from the ideal 3D coordinates.
+type ChartAngle = '180°' | '120°' | '<120°' | '109°' | '<109°' | '≪109°' | '90°' | '<90°'
 export type Site = 'bond' | 'lone' | 'empty'
 export type Point = [number, number, number]
 const triangle = (i: number): Point => [
@@ -68,6 +71,8 @@ export interface Geometry {
   bonds: number
   pairs: number
   name: Shape
+  chartName: string
+  chartAngles: ChartAngle[]
   electron: ElectronGeometry
   axe: string
   ideal: readonly number[]
@@ -80,6 +85,7 @@ function geometry(
   bonds: number,
   pairs: number,
   name: Shape,
+  chartAngles: ChartAngle[],
   angles: number[],
   note: string,
   why: string,
@@ -92,6 +98,8 @@ function geometry(
     bonds,
     pairs,
     name,
+    chartName: name === 'Bent' ? 'Bent or Angular' : name === 'Seesaw' ? 'Sawhorse or Seesaw' : name,
+    chartAngles,
     axe: axe(bonds, pairs),
     electron: domains[total].name,
     ideal: domains[total].angles,
@@ -106,6 +114,7 @@ export const chart: Geometry[] = [
     2,
     0,
     'Linear',
+    ['180°'],
     [180],
     '180° in CO₂. Both double bonds count as one domain each.',
     'Two domains are farthest apart on opposite sides of the central atom.',
@@ -117,7 +126,8 @@ export const chart: Geometry[] = [
   geometry(
     3,
     0,
-    'Trigonal planar',
+    'Trigonal Planar',
+    ['120°'],
     [120],
     '120° in BF₃.',
     'Three equal domains spread out in one plane, forming a triangle around the central atom.',
@@ -127,6 +137,7 @@ export const chart: Geometry[] = [
     2,
     1,
     'Bent',
+    ['<120°'],
     [120],
     'Often below 120°. SO₂ is close to 119°.',
     'One corner of a planar triangle holds a lone pair. The two bond directions form a bent shape.',
@@ -141,6 +152,7 @@ export const chart: Geometry[] = [
     4,
     0,
     'Tetrahedral',
+    ['109°'],
     [109.5],
     'About 109.5° in CH₄.',
     'Four bonds point toward the vertices of a tetrahedron. Every pair of bond directions makes the same angle.',
@@ -149,7 +161,8 @@ export const chart: Geometry[] = [
   geometry(
     3,
     1,
-    'Trigonal pyramidal',
+    'Trigonal Pyramid',
+    ['<109°'],
     [109.5],
     'About 107° in NH₃. A lone pair compresses the H–N–H angles.',
     'A lone pair occupies one tetrahedral site. The three bonded atoms form a triangular base below the central atom.',
@@ -159,6 +172,7 @@ export const chart: Geometry[] = [
     2,
     2,
     'Bent',
+    ['≪109°'],
     [109.5],
     'About 104.5° in H₂O. Two lone pairs compress the H–O–H angle.',
     'Two lone pairs occupy two tetrahedral sites. The bonds at the other two sites form a bent shape.',
@@ -167,7 +181,8 @@ export const chart: Geometry[] = [
   geometry(
     5,
     0,
-    'Trigonal bipyramidal',
+    'Trigonal Bipyramid',
+    ['90°', '120°'],
     [90, 120, 180],
     '90° between axial and equatorial sites, 120° in the equatorial plane and 180° across the axis.',
     'Three equatorial bonds form a triangle. Two axial bonds point above and below its plane.',
@@ -177,6 +192,7 @@ export const chart: Geometry[] = [
     4,
     1,
     'Seesaw',
+    ['<90°', '<120°'],
     [90, 120, 180],
     'In SF₄ the axial–equatorial, equatorial–equatorial and axial–axial angles are smaller than their ideal values.',
     'A lone pair takes an equatorial site to have only two 90° neighbours. Two axial and two equatorial bonds remain.',
@@ -185,7 +201,8 @@ export const chart: Geometry[] = [
   geometry(
     3,
     2,
-    'T-shaped',
+    'T-shape',
+    ['<90°'],
     [90, 180],
     'In ClF₃ the bond angles are slightly below 90° and 180°.',
     'Two lone pairs take equatorial sites, leaving one equatorial bond and two opposing axial bonds.',
@@ -195,6 +212,7 @@ export const chart: Geometry[] = [
     2,
     3,
     'Linear',
+    ['180°'],
     [180],
     '180° in XeF₂. Only the two axial bonds contribute to the bond angle.',
     'Three lone pairs fill the equatorial plane. The two atoms lie on opposite ends of the axis.',
@@ -204,6 +222,7 @@ export const chart: Geometry[] = [
     6,
     0,
     'Octahedral',
+    ['90°'],
     [90, 180],
     '90° between adjacent bonds and 180° between opposite bonds in SF₆.',
     'Six bonds form three perpendicular axes. Four atoms form a square with two more above and below it.',
@@ -212,7 +231,8 @@ export const chart: Geometry[] = [
   geometry(
     5,
     1,
-    'Square pyramidal',
+    'Square Pyramid',
+    ['<90°'],
     [90, 180],
     'In BrF₅ the apex-to-base angles are about 85°. The lone pair pushes the base bonds toward the apex.',
     'One site of an octahedron holds a lone pair. Four bonds form a square base and a fifth points to the apex.',
@@ -221,7 +241,8 @@ export const chart: Geometry[] = [
   geometry(
     4,
     2,
-    'Square planar',
+    'Square Planar',
+    ['90°'],
     [90, 180],
     '90° and 180° in XeF₄. Opposing lone pairs balance each other.',
     'Two lone pairs minimize mutual repulsion by taking opposite sites. The four remaining atoms form a square.',
@@ -230,20 +251,25 @@ export const chart: Geometry[] = [
   geometry(
     3,
     3,
-    'T-shaped',
+    'T-shape',
+    ['<90°'],
     [90, 180],
-    'Idealized chart prediction. Actual angles depend on the molecule.',
+    'The chart marks the T corner as <90°. The ideal octahedral directions are 90° and 180° apart.',
     'Two lone pairs sit opposite each other and a third takes another site. A trans pair of bonds and one perpendicular bond make a T.',
   ),
   geometry(
     2,
     4,
     'Linear',
+    ['180°'],
     [180],
     '180° in the idealized chart.',
     'Four lone pairs fill a square plane and the two remaining bonds point in opposite directions.',
   ),
 ]
+export const chartAnglesText = (g: Geometry) => g.chartAngles.join(', ')
+export const chartExplanation = (g: Geometry) =>
+  g.axe + ' · ' + g.chartName + ' · ' + chartAnglesText(g) + ' on the chart. ' + g.note
 export const byId = Object.fromEntries(chart.map((g) => [g.id, g]))
 export const row = (n: Count) => chart.filter((g) => g.total === n)
 export const shapes = [...new Set(chart.map((g) => g.name))]

@@ -147,6 +147,9 @@ export function Setup({
                     Answers are graded together.
                   </p>
                 )}
+                {s.variant === 'IB chart angles' && (
+                  <p>Recall the printed angle labels, including the signs for lone pair compression.</p>
+                )}
                 {s.variant === 'Bond angles' && (
                   <p>Enter all ideal angles between bonds, ignoring lone pair distortions.</p>
                 )}

@@ -14,6 +14,7 @@ import { byId, row, counts, type Site, type Count, type Geometry, axe } from '..
 import { type Settings, modes } from '../core/options'
 import { isCorrect, makeQuestion, nextGeometry, type Question } from '../core/questions'
 import { type Attempt } from '../core/progress'
+import { ChartDiagram } from '../ui/ChartDiagram'
 import { Molecule } from '../ui/Molecule'
 import { Segments, timeText } from '../ui/common'
 
@@ -253,7 +254,9 @@ export default function Questions({ s, history, sound, record, finish, replay }:
     q.kind === 'multi'
       ? 'Select all that apply'
       : typed && q.kind === 'angles'
-        ? 'Use degrees, separated by commas.'
+        ? q.subtype === 'chart'
+          ? 'Use < or << for compression and commas between different angles.'
+          : 'Use degrees, separated by commas.'
         : ''
   const streak = attempts.length - attempts.findLastIndex((a) => !a.ok) - 1
   const showOptions = q.kind === 'choice' || q.kind === 'multi'
@@ -369,6 +372,7 @@ export default function Questions({ s, history, sound, record, finish, replay }:
                 </>
               )}
             </b>
+            {q.subtype === 'chart' && <ChartDiagram g={q.g} />}
             <p>{feedback.explanation}</p>
             {!feedback.ok && q.kind === 'build' && (
               <div className="correct-model">

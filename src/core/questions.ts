@@ -1,5 +1,7 @@
 import {
   chart,
+  chartAnglesText,
+  chartExplanation,
   bondPair,
   describe,
   anglesText,
@@ -14,7 +16,7 @@ import {
 } from './chemistry'
 import { type Settings, poolFor, type Mode } from './options'
 import { type Attempt, type Skill, mastery } from './progress'
-import { acceptsAngles, acceptsName } from './validation'
+import { acceptsAngles, acceptsChartAngles, acceptsName, recordedShape } from './validation'
 
 export function shuffle<T>(list: readonly T[]) {
   const a = [...list]
@@ -26,18 +28,19 @@ export function shuffle<T>(list: readonly T[]) {
 }
 const random = <T>(list: readonly T[]) => list[Math.floor(Math.random() * list.length)]
 const related: Record<string, string[]> = {
-  Seesaw: ['T-shaped', 'Tetrahedral', 'Square planar'],
-  Bent: ['Linear', 'Trigonal planar', 'T-shaped'],
-  Linear: ['Bent', 'T-shaped'],
-  'Square pyramidal': ['Trigonal pyramidal', 'Trigonal bipyramidal', 'Square planar'],
-  'Trigonal pyramidal': ['Square pyramidal', 'Trigonal planar', 'Trigonal bipyramidal'],
-  'Square planar': ['Square pyramidal', 'Tetrahedral', 'Seesaw'],
-  'Trigonal bipyramidal': ['Trigonal pyramidal', 'Square pyramidal', 'Seesaw'],
+  Seesaw: ['T-shape', 'Tetrahedral', 'Square Planar'],
+  Bent: ['Linear', 'Trigonal Planar', 'T-shape'],
+  Linear: ['Bent', 'T-shape'],
+  'Square Pyramid': ['Trigonal Pyramid', 'Trigonal Bipyramid', 'Square Planar'],
+  'Trigonal Pyramid': ['Square Pyramid', 'Trigonal Planar', 'Trigonal Bipyramid'],
+  'Square Planar': ['Square Pyramid', 'Tetrahedral', 'Seesaw'],
+  'Trigonal Bipyramid': ['Trigonal Pyramid', 'Square Pyramid', 'Seesaw'],
 }
 export function choices(g: Geometry, history: Attempt[]) {
   const confusions = history
-    .filter((a) => a.id === g.id && !a.ok && shapes.some((s) => s === a.response))
-    .map((a) => a.response)
+    .filter((a) => a.id === g.id && !a.ok)
+    .map((a) => recordedShape(a.response))
+    .filter((s) => s !== undefined)
   const wrong = [
     ...new Set([
       ...confusions.reverse(),
@@ -74,13 +77,15 @@ const tasks: Record<string, string> = {
   angles: 'Which ideal X–A–X bond angles are present?',
 }
 const examOrder: Mode[] = ['recall', 'visual', 'angles', 'formula', 'reverse', 'choice']
+const angleOrder = ['chart', 'ideal', 'diagram', 'match', 'contain', 'distort', 'approx']
+const chartChoices = [...new Set(chart.map(chartAnglesText))]
 const angleChoices = [...new Set(chart.map((g) => anglesText(g.angles)))]
 const multi = (options: string[], answers: string[]) => ({
   kind: 'multi' as const,
   options: shuffle(options),
   answers,
 })
-const style = (g: Geometry) => g.axe + ' · ' + g.name
+const style = (g: Geometry) => g.axe + ' · ' + g.chartName
 const hintRule =
   'Add bonding domains and lone pairs to find the electron arrangement. Name only the positions of the atoms for the molecular shape.'
 export function makeQuestion(
@@ -208,20 +213,20 @@ export function makeQuestion(
       .reverse()
     const mistakes = local.filter((a) => !a.ok)
     const counts = new Map<string, number>()
-    for (const a of mistakes)
-      if (a.response !== g.name && shapes.some((n) => n === a.response))
-        counts.set(a.response, (counts.get(a.response) ?? 0) + 1)
+    for (const a of mistakes) {
+      const shape = recordedShape(a.response)
+      if (shape && shape !== g.name) counts.set(shape, (counts.get(shape) ?? 0) + 1)
+    }
     const mostConfused = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0]
-    const error = mistakes.find((a) => a.response === mostConfused)
     const worst = mistakes[0]
-    if (error && index % 2 === 0) {
-      q.options = shuffle([g.name, error.response])
+    if (mostConfused && index % 2 === 0) {
+      q.options = shuffle([g.name, mostConfused])
       q.task = 'Which shape matches this arrangement?'
       const other = chart
-        .filter((i) => i.name === error.response)
+        .filter((i) => i.name === mostConfused)
         .map((item) => item.axe)
         .join(' or ')
-      q.explanation += ' ' + error.response + ' would require ' + other + '.'
+      q.explanation += ' ' + mostConfused + ' would require ' + other + '.'
     } else if (worst && worst.mode !== 'weak') return makeQuestion(s, g, index, history, worst)
     else if (index % 2 || advanced) setProperty('molecular', true)
   } else if (mode === 'visual' || (mode === 'formula' && g.examples.length)) {
@@ -276,12 +281,24 @@ export function makeQuestion(
     const variation =
       retry?.subtype ??
       (s.mode === 'exam'
-        ? ['ideal', 'diagram', 'ideal'][Math.floor(index / 6)]
-        : ['ideal', 'diagram', 'match', 'contain', 'distort', 'approx'][n % 6])
+        ? ['ideal', 'diagram', 'chart'][Math.floor(index / 6)]
+        : angleOrder[n % angleOrder.length])
     q.subtype = variation
     q.hint =
       'Look for opposite sites (180°), perpendicular directions (90°) and triangles in a plane (120°).'
-    if (variation === 'diagram' || variation === 'table') {
+    if (variation === 'chart') {
+      q.task = 'Which angle labels appear in this cell of the IB HL chart?'
+      q.context = g.axe + ' · ' + g.chartName
+      q.kind = guided ? 'choice' : 'angles'
+      q.answers = [chartAnglesText(g)]
+      q.options = shuffle([
+        ...q.answers,
+        ...shuffle(chartChoices.filter((a) => a !== q.answers[0])).slice(0, 3),
+      ])
+      q.hint =
+        'Use only the marked angles. The chart uses 109° for tetrahedral sites, < for compression and ≪ for greater compression.'
+      q.explanation = chartExplanation(g)
+    } else if (variation === 'diagram' || variation === 'table') {
       q.model = true
       q.context = 'Idealized model'
       setProperty('angles', !guided)
@@ -397,7 +414,9 @@ export function isCorrect(q: Question, input: string[], layout: Site[] = []) {
     case 'name':
       return acceptsName(input[0] ?? '', q.answers[0])
     case 'angles':
-      return acceptsAngles(input[0] ?? '', q.answers[0])
+      return q.subtype === 'chart'
+        ? acceptsChartAngles(input[0] ?? '', q.answers[0])
+        : acceptsAngles(input[0] ?? '', q.answers[0])
     case 'build':
       return validBuild(q.g, layout)
     default:
@@ -412,12 +431,12 @@ export function nextGeometry(s: Settings, history: Attempt[], recent: Attempt[],
     available.some((g) => g.examples.length)
   )
     available = available.filter((g) => g.examples.length)
-  const angleIndex = history.filter((a) => a.mode === 'angles').length % 6
-  if (s.mode === 'angles' && angleIndex === 5) {
+  const angleType = angleOrder[history.filter((a) => a.mode === 'angles').length % angleOrder.length]
+  if (s.mode === 'angles' && angleType === 'approx') {
     const approx = available.filter((g) => g.total === 4 && g.pairs)
     if (approx.length) available = approx
   }
-  if (s.mode === 'angles' && angleIndex === 4) {
+  if (s.mode === 'angles' && angleType === 'distort') {
     const distortion = available.filter((g) => g.pairs === 1 || (g.pairs === 2 && g.total !== 6))
     if (distortion.length) available = distortion
   }

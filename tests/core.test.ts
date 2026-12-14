@@ -7,22 +7,29 @@ import {
   validBuild,
   totalDomains,
   anglesText,
+  chartAnglesText,
   byId,
   shapes,
   type Geometry,
   type Site,
 } from '../src/core/chemistry'
 import { defaults, withMode } from '../src/core/options'
-import { acceptsAngles, acceptsName, gradeCell, tableVariants } from '../src/core/validation'
+import {
+  acceptsAngles,
+  acceptsChartAngles,
+  acceptsName,
+  gradeCell,
+  tableVariants,
+} from '../src/core/validation'
 import { isCorrect, makeQuestion, nextGeometry } from '../src/core/questions'
 import { day, fresh, load, mastery, save, streak, type Attempt, record } from '../src/core/progress'
 
 const expected = [
   ['Linear', '180°', 'Linear'],
-  ['Trigonal planar', '120°', 'Trigonal planar|Bent'],
-  ['Tetrahedral', '109.5°', 'Tetrahedral|Trigonal pyramidal|Bent'],
-  ['Trigonal bipyramidal', '90°, 120°, 180°', 'Trigonal bipyramidal|Seesaw|T-shaped|Linear'],
-  ['Octahedral', '90°, 180°', 'Octahedral|Square pyramidal|Square planar|T-shaped|Linear'],
+  ['Trigonal Planar', '120°', 'Trigonal Planar|Bent'],
+  ['Tetrahedral', '109.5°', 'Tetrahedral|Trigonal Pyramid|Bent'],
+  ['Trigonal Bipyramid', '90°, 120°, 180°', 'Trigonal Bipyramid|Seesaw|T-shape|Linear'],
+  ['Octahedral', '90°, 180°', 'Octahedral|Square Pyramid|Square Planar|T-shape|Linear'],
 ]
 const now = new Date(2026, 10, 12, 14).getTime()
 function attempt(g: Geometry, extra: Partial<Attempt> = {}): Attempt {
@@ -103,25 +110,50 @@ describe('All 15 chart cells', () => {
 describe('Validation', () => {
   it.each([
     ['ANGULAR', 'Bent'],
+    ['Bent or Angular', 'Bent'],
+    ['Sawhorse or Seesaw', 'Seesaw'],
+    ['T-shaped', 'T-shape'],
+    ['Trigonal pyramidal', 'Trigonal Pyramid'],
+    ['Trigonal bipyramidal', 'Trigonal Bipyramid'],
+    ['Square pyramidal', 'Square Pyramid'],
     ['Sawhorse', 'Seesaw'],
-    ['T shape', 'T-shaped'],
-    ['Trigonal pyramid', 'Trigonal pyramidal'],
+    ['T shape', 'T-shape'],
+    ['Trigonal pyramid', 'Trigonal Pyramid'],
     ['tetrahderal', 'Tetrahedral'],
     ['Octahedrl', 'Octahedral'],
   ])('accepts %s for %s', (s, n) => expect(acceptsName(s, n)).toBe(true))
   it('never accepts a different geometry', () => {
     for (const a of shapes) for (const b of shapes) expect(acceptsName(a, b)).toBe(a === b)
-    expect(acceptsName('Trigonal pyramid', 'Trigonal bipyramidal')).toBe(false)
+    expect(acceptsName('Trigonal pyramid', 'Trigonal Bipyramid')).toBe(false)
     expect(acceptsName('', 'Bent')).toBe(false)
+  })
+  it('keeps chart comparisons distinct from ideals and from each other', () => {
+    expect(acceptsChartAngles('<< 109', '≪109°')).toBe(true)
+    expect(acceptsChartAngles('<109°', '≪109°')).toBe(false)
+    expect(acceptsChartAngles('109.5', '<109°')).toBe(false)
+    expect(acceptsChartAngles('< 120°, < 90', '<90°, <120°')).toBe(true)
+    expect(acceptsChartAngles('90,120,180', '90°, 120°')).toBe(false)
+    expect(acceptsAngles('<120', '120°')).toBe(false)
   })
   it('requires the entire ideal angle set, in any order', () => {
     expect(acceptsAngles('180° 90,120', '90°, 120°, 180°')).toBe(true)
     expect(acceptsAngles('90', '90°, 180°')).toBe(false)
     expect(acceptsAngles('107°', '109.5°')).toBe(false)
+    expect(acceptsAngles('109°', '109.5°')).toBe(true)
   })
   it.each(tableVariants)('grades %s without confusing molecular and electron angles', (variant) => {
     for (const g of chart) {
-      expect(gradeCell(g, variant, variant === 'Bond angles' ? anglesText(g.angles) : g.name)).toBe(true)
+      expect(
+        gradeCell(
+          g,
+          variant,
+          variant === 'IB chart angles'
+            ? chartAnglesText(g)
+            : variant === 'Bond angles'
+              ? anglesText(g.angles)
+              : g.name,
+        ),
+      ).toBe(true)
       expect(gradeCell(g, variant, '')).toBe(false)
     }
     if (variant === 'Bond angles') expect(gradeCell(byId['5-3'], variant, '90,120,180')).toBe(false)
@@ -143,7 +175,7 @@ describe('Question integrity', () => {
       if (mode === 'formula' && !g.examples.length) continue
       const s = withMode(defaults, mode)
       const history: Attempt[] = []
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < 7; i++) {
         const q = makeQuestion(s, g, i, history)
         if (mode === 'choice') expect(q.options.length).toBe(4)
         if (q.kind === 'choice' || q.kind === 'multi') {
@@ -154,7 +186,7 @@ describe('Question integrity', () => {
         expect(isCorrect(q, [])).toBe(false)
         if (mode === 'formula') expect(g.examples.map((e) => e.formula)).toContain(q.formula)
         if (mode === 'visual' || mode === 'formula')
-          expect(q.subtype).toBe(['molecular', 'electron', 'bonds', 'pairs', 'total', 'angles'][i])
+          expect(q.subtype).toBe(['molecular', 'electron', 'bonds', 'pairs', 'total', 'angles'][i % 6])
         history.push(attempt(g, { mode }))
       }
     }
@@ -182,10 +214,7 @@ describe('Question integrity', () => {
       wrong = attempt(g, { ok: false, response: 'Trigonal pyramidal' })
     const s = { ...withMode(defaults, 'weak'), ids: [g.id] }
     expect(nextGeometry(s, [wrong], [wrong], 1)).toBe(g)
-    expect(makeQuestion(s, g, 0, [wrong]).options.sort()).toEqual([
-      'Square pyramidal',
-      'Trigonal pyramidal',
-    ])
+    expect(makeQuestion(s, g, 0, [wrong]).options.sort()).toEqual(['Square Pyramid', 'Trigonal Pyramid'])
   })
 })
 describe('Learning and storage', () => {
@@ -238,5 +267,40 @@ describe('Learning and storage', () => {
         },
       }),
     ).toBe(false)
+  })
+})
+
+describe('Supplied IB HL reference', () => {
+  const sheet = [
+    ['2-0', 'Linear', '180°'],
+    ['3-0', 'Trigonal Planar', '120°'],
+    ['3-1', 'Bent or Angular', '<120°'],
+    ['4-0', 'Tetrahedral', '109°'],
+    ['4-1', 'Trigonal Pyramid', '<109°'],
+    ['4-2', 'Bent or Angular', '≪109°'],
+    ['5-0', 'Trigonal Bipyramid', '90°, 120°'],
+    ['5-1', 'Sawhorse or Seesaw', '<90°, <120°'],
+    ['5-2', 'T-shape', '<90°'],
+    ['5-3', 'Linear', '180°'],
+    ['6-0', 'Octahedral', '90°'],
+    ['6-1', 'Square Pyramid', '<90°'],
+    ['6-2', 'Square Planar', '90°'],
+    ['6-3', 'T-shape', '<90°'],
+    ['6-4', 'Linear', '180°'],
+  ]
+  it.each(sheet)('matches the labels and grades the symbols from cell %s', (id, name, angles) => {
+    const g = byId[id]
+    expect(g.chartName).toBe(name)
+    expect(chartAnglesText(g)).toBe(angles)
+    expect(gradeCell(g, 'Blank table', name)).toBe(true)
+    expect(gradeCell(g, 'IB chart angles', angles)).toBe(true)
+    const q = makeQuestion(withMode(defaults, 'angles'), g, 0, [], {
+      mode: 'table',
+      skill: 'angle',
+      subtype: 'chart',
+    })
+    expect(q.answers).toEqual([angles])
+    expect(isCorrect(q, [angles.replace('≪', '<<')])).toBe(true)
+    expect(isCorrect(q, [''])).toBe(false)
   })
 })

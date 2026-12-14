@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { chart, anglesText, counts, domains } from '../src/core/chemistry'
+import { chart, chartAnglesText, anglesText, counts, domains } from '../src/core/chemistry'
 import { modes, type Mode } from '../src/core/options'
 import { tableVariants } from '../src/core/validation'
 import { storageKey, type Progress } from '../src/core/progress'
@@ -84,7 +84,13 @@ for (const variant of tableVariants)
       for (const g of chart)
         await page
           .getByLabel(g.total + ' domains, ' + g.pairs + ' lone pairs', { exact: true })
-          .fill(variant === 'Bond angles' ? anglesText(g.angles) : g.name)
+          .fill(
+            variant === 'IB chart angles'
+              ? chartAnglesText(g).replace('≪', '<<')
+              : variant === 'Bond angles'
+                ? anglesText(g.angles)
+                : g.chartName,
+          )
       if (variant === 'Complete mastery') await fillHeaders(page)
     }
     await button(page, 'Check answers').click()
@@ -148,7 +154,7 @@ test('reference model can rotate, change shape, switch views and start targeted 
   await button(page, 'Reference').click()
   await page.getByText('Tetrahedral', { exact: true }).last().click()
   await button(page, 'Add lone pair').click()
-  await expect(page.getByRole('dialog').locator('h1')).toHaveText('Trigonal pyramidal')
+  await expect(page.getByRole('dialog').locator('h1')).toHaveText('Trigonal Pyramid')
   for (const name of ['Lone pairs', 'Atom labels', 'Domain arrangement', 'Bond angles', 'Auto-rotate'])
     await page.getByRole('switch', { name }).click()
   await button(page, 'Reset camera').click()
@@ -265,4 +271,42 @@ test('table keyboard navigation accepts synonyms and supports reset', async ({ p
   await page.locator('dialog').getByText('Reset table', { exact: true }).click()
   await expect(page.locator('.labcell.correct')).toHaveCount(0)
   await expect(page.locator('.labfooter')).toContainText('0 / 15')
+})
+
+test('reference uses the IB sheet and keeps ideal angles available', async ({ page }) => {
+  await page.goto('/#reference')
+  const cells = page.locator('.sheet button')
+  await expect(cells).toHaveCount(15)
+  for (const [index, g] of chart.entries()) {
+    const cell = cells.nth(index)
+    await expect(cell.locator('b')).toHaveText(g.chartName)
+    await expect(cell.locator('[data-site=atom]')).toHaveCount(g.bonds)
+    await expect(cell.locator('[data-site=pair] circle')).toHaveCount(2 * g.pairs)
+    expect([...new Set(await cell.locator('.angle-mark').allTextContents())]).toEqual(g.chartAngles)
+  }
+  await cells.nth(5).click()
+  await expect(page.getByRole('dialog')).toContainText('≪109°')
+  await expect(page.getByRole('dialog')).toContainText('109.5°')
+  await button(page, 'Close').click()
+  await button(page, '3D models').click()
+  await expect(page.locator('.reference-grid .molecule')).toHaveCount(15)
+  await button(page, 'IB HL chart').click()
+  await button(page, 'Practice chart').click()
+  await button(page, 'Start session').click()
+  await expect(page.locator('.labcell .chart-diagram')).toHaveCount(15)
+})
+test('a chart-angle miss is retried as a chart angle', async ({ page }) => {
+  await open(page, 'table')
+  await page.getByLabel('Table format').selectOption({ label: 'IB chart angles' })
+  await button(page, 'Start session').click()
+  for (const g of chart)
+    await page
+      .getByLabel(g.total + ' domains, ' + g.pairs + ' lone pairs', { exact: true })
+      .fill(g.id === '4-2' ? '<109' : chartAnglesText(g))
+  await button(page, 'Check answers').click()
+  await button(page, 'Retry incorrect (1)').click()
+  await expect(page.locator('.labcell input')).toHaveCount(1)
+  await page.locator('.labcell input').fill('<<109')
+  await button(page, 'Check answers').click()
+  await expect(page.locator('.labfooter')).toContainText('100% accuracy')
 })

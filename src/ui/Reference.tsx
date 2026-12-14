@@ -1,15 +1,33 @@
 import { useState } from 'react'
 import { ArrowRight, ChevronLeft, ChevronRight, Minus, Plus, RotateCcw } from 'lucide-react'
-import { anglesText, byId, chart, counts, domains, keyFor, row, type Geometry } from '../core/chemistry'
+import {
+  anglesText,
+  chartAnglesText,
+  byId,
+  chart,
+  counts,
+  domains,
+  keyFor,
+  row,
+  type Geometry,
+} from '../core/chemistry'
 import { defaults, target } from '../core/options'
+import { ChartDiagram } from './ChartDiagram'
 import { Molecule } from './Molecule'
 import { Modal, Segments, Toggle } from './common'
 import type { Actions } from './Overview'
 export function Reference({ actions }: { actions: Actions }) {
+  const [models, setModels] = useState(false)
   return (
-    <main className="wrap page fade">
+    <main className="wrap page fade ref-page">
       <div className="page-title">
-        <h1>VSEPR reference</h1>
+        <h1>VSEPR geometries</h1>
+        <Segments
+          label="Chart style"
+          value={models ? '3D models' : 'IB HL chart'}
+          options={['IB HL chart', '3D models']}
+          change={(v) => setModels(v === '3D models')}
+        />
         <button className="secondary" onClick={() => actions.configure({ ...defaults, mode: 'table' })}>
           Practice chart <ArrowRight />
         </button>
@@ -21,25 +39,37 @@ export function Reference({ actions }: { actions: Actions }) {
         <span>Single, double and triple bonds each count as one domain.</span>
       </div>
       <div className="chart-scroll">
-        <div className="reference-grid">
-          <b>Electron geometry</b>
+        <div className={models ? 'reference-grid' : 'reference-grid sheet'}>
+          <b>{models ? 'Electron geometry' : 'Total electron domains'}</b>
           {[0, 1, 2, 3, 4].map((n) => (
             <b key={n}>
-              {n} lone pair{n !== 1 ? 's' : ''}
+              {n === 0 ? (
+                <>
+                  <span>Basic geometry</span>0 lone pairs
+                </>
+              ) : (
+                n + ' lone pair' + (n === 1 ? '' : 's')
+              )}
             </b>
           ))}
           {counts.map((n) => (
             <div key={n} className="rowcells">
               <div className="ref-row">
-                <small>{n} domains</small>
-                <b>{domains[n].name}</b>
-                <small>{anglesText(domains[n].angles)}</small>
+                {models ? (
+                  <>
+                    <small>{n} domains</small>
+                    <b>{domains[n].name}</b>
+                    <small>{anglesText(domains[n].angles)}</small>
+                  </>
+                ) : (
+                  <b>{n}</b>
+                )}
               </div>
               {row(n).map((g) => (
                 <button key={g.id} onClick={() => actions.explore(g)}>
-                  <Molecule mini g={g} />
-                  <b>{g.name}</b>
-                  <small>{g.axe}</small>
+                  {models ? <Molecule mini g={g} /> : <ChartDiagram g={g} />}
+                  <b>{g.chartName}</b>
+                  {models && <small>{g.axe}</small>}
                 </button>
               ))}
               {Array.from({ length: 6 - n }, (_, i) => (
@@ -49,18 +79,38 @@ export function Reference({ actions }: { actions: Actions }) {
           ))}
         </div>
       </div>
-      <div className="keyline">
-        <span>
-          <b>A</b> Central atom
-        </span>
-        <span>
-          <b>X</b> Bonded atom
-        </span>
-        <span>
-          <b>E</b> Lone pair
-        </span>
-        <span>Angles are idealized.</span>
-      </div>
+      {models ? (
+        <div className="keyline">
+          <span>
+            <b>A</b> Central atom
+          </span>
+          <span>
+            <b>X</b> Bonded atom
+          </span>
+          <span>
+            <b>E</b> Lone pair
+          </span>
+          <span>Angles are idealized.</span>
+        </div>
+      ) : (
+        <div className="keyline">
+          <span>
+            <b>E</b> Central atom
+          </span>
+          <span>
+            <b>X</b> Bonded atom
+          </span>
+          <span>
+            <b>••</b> Lone pair
+          </span>
+          <span>
+            <b>&lt;</b> Smaller angle
+          </span>
+          <span>
+            <b>≪</b> Greater compression
+          </span>
+        </div>
+      )}
       <details className="panel guide">
         <summary>How to read the chart</summary>
         <p>
@@ -71,6 +121,11 @@ export function Reference({ actions }: { actions: Actions }) {
           Move across to the column for the number of lone pairs. The cell names the shape traced by the
           bonded atoms alone. For NH₃, three N–H bonds and one lone pair give four domains and a trigonal
           pyramidal shape.
+        </p>
+        <p>
+          The IB HL chart labels selected angles. It rounds the tetrahedral angle to 109°. The ideal
+          model uses 109.5° and also shows opposite bonds at 180° where applicable. In a diagram E is the
+          central atom. In AXE notation A is the central atom and E counts lone pairs.
         </p>
         <p>
           Use the ideal electron angles as a starting point. Lone pairs can compress bond angles. Open
@@ -166,7 +221,7 @@ export function Explorer({
               </button>
             </div>
           </div>
-          <h1>{g.name}</h1>
+          <h1>{g.chartName}</h1>
           <p>{g.why}</p>
           <dl>
             <div>
@@ -202,6 +257,10 @@ export function Explorer({
             <div>
               <dt>Electron geometry</dt>
               <dd>{g.electron}</dd>
+            </div>
+            <div>
+              <dt>IB chart angles</dt>
+              <dd className="mint">{chartAnglesText(g)}</dd>
             </div>
             <div>
               <dt>Ideal domain angles</dt>

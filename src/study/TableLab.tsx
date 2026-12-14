@@ -1,11 +1,21 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Check, RotateCcw, Timer, X } from 'lucide-react'
-import { chart, anglesText, row, counts, domains, describe, type Geometry } from '../core/chemistry'
+import {
+  chart,
+  anglesText,
+  chartAnglesText,
+  chartExplanation,
+  row,
+  counts,
+  domains,
+  describe,
+  type Geometry,
+} from '../core/chemistry'
 import { type Attempt, accuracy } from '../core/progress'
 import { poolFor, type Settings } from '../core/options'
 import { gradeCell, acceptsName, acceptsAngles } from '../core/validation'
 import { shuffle } from '../core/questions'
-import { Molecule } from '../ui/Molecule'
+import { ChartDiagram } from '../ui/ChartDiagram'
 import { Modal, timeText } from '../ui/common'
 
 type Answers = Record<string, string>
@@ -19,8 +29,11 @@ export default function TableLab({ s, exam, finish, record }: Props) {
   const variant = exam ? 'Complete mastery' : s.variant
   const instant = !exam && variant !== 'Complete mastery' && s.instant
   const diagrams = variant === 'Label diagrams',
-    angles = variant === 'Bond angles',
+    ibAngles = variant === 'IB chart angles',
+    angles = ibAngles || variant === 'Bond angles',
     drag = variant === 'Drag and drop'
+  const solution = (g: Geometry) =>
+    ibAngles ? chartAnglesText(g) : angles ? anglesText(g.angles) : g.chartName
   const [run, setRun] = useState(0)
   const create = () => {
     const pool = poolFor(s)
@@ -59,17 +72,17 @@ export default function TableLab({ s, exam, finish, record }: Props) {
         at: Date.now(),
         id: g.id,
         mode: 'table',
-        subtype: 'table',
+        subtype: ibAngles ? 'chart' : 'table',
         skill: angles ? 'angle' : 'table',
         prompt:
           g.total +
           ' domains, ' +
           g.pairs +
           ' lone pairs · ' +
-          (angles ? 'Ideal bond angles' : 'Molecular geometry'),
+          (ibAngles ? 'IB chart angles' : angles ? 'Ideal bond angles' : 'Molecular geometry'),
         response: first || 'Blank',
-        correct: angles ? anglesText(g.angles) : g.name,
-        explanation: describe(g) + (angles ? ' ' + g.note : ''),
+        correct: solution(g),
+        explanation: ibAngles ? chartExplanation(g) : describe(g) + (angles ? ' ' + g.note : ''),
         ms: ms / total,
         hint: hints.includes(g.id),
         unsure: false,
@@ -123,7 +136,9 @@ export default function TableLab({ s, exam, finish, record }: Props) {
   }, [timedOut, graded])
   function restart(retry: boolean) {
     const next = retry
-      ? chart.filter((g) => errors.some((a) => a.subtype === 'table' && a.id === g.id))
+      ? chart.filter((g) =>
+          errors.some((a) => (a.subtype === 'table' || a.subtype === 'chart') && a.id === g.id),
+        )
       : create()
     setHeaders(retry ? headers.filter((k) => errors.some((a) => a.subtype === k)) : allHeaders)
     setActive(next)
@@ -191,11 +206,15 @@ export default function TableLab({ s, exam, finish, record }: Props) {
       <p>
         {complete
           ? 'For each row enter its electron domain geometry and all ideal domain angles, then name each molecular geometry. Separate angles with commas.'
-          : angles
-            ? 'Enter all ideal X–A–X bond angles in degrees. Separate values with commas. Ignore distortions.'
-            : drag
-              ? 'Drag a name into a cell, or select a name and then a cell. Names can repeat.'
-              : 'Enter the molecular geometry for each open cell. Rows count total domains, columns count lone pairs.'}
+          : ibAngles
+            ? 'Enter the angle labels from the IB HL chart. Use < or << for compression. Separate different values with commas.'
+            : angles
+              ? 'Enter all ideal X–A–X bond angles in degrees. Separate values with commas. Ignore distortions.'
+              : drag
+                ? 'Drag a name into a cell, or select a name and then a cell. Names can repeat.'
+                : diagrams
+                  ? 'Name each shape on the IB HL chart. E is the central atom, X is a bonded atom and two dots represent a lone pair.'
+                  : 'Enter the molecular geometry for each open cell. Rows count total domains, columns count lone pairs.'}
         {instant && !graded && ' Your first entry is graded when you leave a cell.'}
       </p>
       {drag && !graded && (
@@ -218,7 +237,13 @@ export default function TableLab({ s, exam, finish, record }: Props) {
           <b>{complete ? 'Domains · Geometry & angles' : 'Total domains'}</b>
           {[0, 1, 2, 3, 4].map((n) => (
             <b key={n}>
-              {n} lone pair{n !== 1 ? 's' : ''}
+              {n === 0 ? (
+                <>
+                  <span>Basic geometry</span>0 lone pairs
+                </>
+              ) : (
+                n + ' lone pair' + (n === 1 ? '' : 's')
+              )}
             </b>
           ))}
           {counts.map((n) => (
@@ -294,8 +319,8 @@ export default function TableLab({ s, exam, finish, record }: Props) {
                   >
                     {enabled ? (
                       <>
-                        {angles && <b>{g.name}</b>}
-                        {(diagrams || hints.includes(id)) && <Molecule mini g={g} />}
+                        {angles && <b>{g.chartName}</b>}
+                        {(diagrams || hints.includes(id)) && <ChartDiagram g={g} />}
                         {drag ? (
                           <button
                             {...target}
@@ -338,7 +363,7 @@ export default function TableLab({ s, exam, finish, record }: Props) {
                             ) : (
                               <>
                                 <X />
-                                {angles ? anglesText(g.angles) : g.name}
+                                {solution(g)}
                               </>
                             )}
                           </small>
@@ -347,7 +372,7 @@ export default function TableLab({ s, exam, finish, record }: Props) {
                     ) : (
                       <>
                         {variant === 'Missing cells' || prior.length ? (
-                          <b>{angles ? anglesText(g.angles) : g.name}</b>
+                          <b>{solution(g)}</b>
                         ) : (
                           <span>—</span>
                         )}

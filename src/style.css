@@ -2222,3 +2222,109 @@ dl.inset > div {
     grid-template-columns: 1fr;
   }
 }
+/* The IB HL sheet uses a 2D projection and its own E/X notation. */
+.ref-page .page-title h1 {
+  margin-right: auto;
+}
+.ref-page .segments button {
+  padding: 8px 13px;
+  font-size: 13px;
+}
+.ref-page .segments button[aria-pressed='true'] {
+  color: var(--mint);
+}
+.reference-grid > b,
+.table-grid > b {
+  align-content: center;
+}
+.reference-grid > b span,
+.table-grid > b span {
+  display: block;
+  color: var(--text);
+  font-size: 13px;
+}
+.reference-grid.sheet {
+  grid-template-columns: minmax(82px, 0.57fr) repeat(5, minmax(140px, 1fr));
+  min-width: 837px;
+  gap: 5px;
+}
+.sheet .ref-row {
+  align-items: center;
+  font-size: 18px;
+}
+.sheet > b:first-child {
+  text-align: center;
+}
+.sheet button {
+  border-radius: 8px;
+  min-height: 115px;
+  padding: 4px 3px 9px;
+  gap: 0;
+  min-width: 0;
+}
+.sheet .invalid {
+  background: #ffffff03;
+  border: 0;
+  border-radius: 8px;
+}
+.chart-diagram {
+  font:
+    550 14px 'Inter Variable',
+    sans-serif;
+  text-anchor: middle;
+  fill: currentColor;
+  display: block;
+}
+.chart-diagram .angle-mark {
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.sheet .chart-diagram {
+  width: 100%;
+  height: 90px;
+}
+.labcell .chart-diagram {
+  height: 81px;
+  width: 100%;
+}
+@media (max-width: 740px) {
+  .reference-grid.sheet {
+    grid-template-columns: 64px repeat(5, 151px);
+    min-width: 844px;
+  }
+  .sheet > b:first-child {
+    font-size: 0;
+  }
+  .sheet > b:first-child:before {
+    content: 'Domains';
+    font-size: 11px;
+  }
+  .ref-page .page-title {
+    flex-wrap: wrap;
+  }
+  .ref-page .page-title .segments {
+    order: 3;
+    flex: 1 0 100%;
+  }
+  .ref-page .segments button {
+    flex: 1;
+  }
+  .ref-page .page-title h1 {
+    font-size: 21px;
+  }
+  .ref-page .page-title .secondary {
+    font-size: 12px;
+    min-height: 35px;
+    padding: 0 10px;
+    gap: 6px;
+  }
+  .ref-page .ref-intro {
+    font-size: 12px;
+    margin-bottom: 14px;
+  }
+}
+
+.feedback .chart-diagram {
+  width: 195px;
+  margin: 15px auto;
+}

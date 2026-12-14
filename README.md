@@ -1,6 +1,6 @@
 # VSEPR
 
-[**Open the VSEPR trainer**](https://sqhil-a.github.io/VSEPR/)
+[**Open the VSEPR trainer**](https://sqhil-a.github.io/VSEPR/) · [**IB HL chart**](https://sqhil-a.github.io/VSEPR/#reference)
 
 For offline study, [download the standalone HTML file](https://github.com/sqhil-a/VSEPR/raw/refs/heads/main/docs/index.html) and open it in a browser. It includes the app, molecule renderer, icons and fonts.
 
@@ -12,7 +12,7 @@ Use the same browser profile and file location each time. Progress lives in brow
 
 - Start with **Practice → Learn the basics**. The **Reference** chart shows the row for each electron geometry. Select any cell to change lone pairs while keeping the number of domains fixed.
 - Choose **Mixed practice** for varied questions, or pick a cell on **Overview** for a five-question session. **Customize** lets you narrow the pool to a row or specific AXE combinations.
-- **Table labelling** offers diagrams, blank cells, drag and drop, ideal bond angles, randomly missing cells and a complete reconstruction. For keyboard entry, use Tab or Enter to move between cells. In drag and drop, select a name and then a cell. A name can be used more than once.
+- **Table labelling** offers diagrams, blank cells, drag and drop, IB chart angles, ideal bond angles, randomly missing cells and a complete reconstruction. For keyboard entry, use Tab or Enter to move between cells. In drag and drop, select a name and then a cell. A name can be used more than once.
 - The **Final mastery exam** grades 15 molecular shapes, five electron geometries, five sets of ideal domain angles and 18 applied questions. Results appear after both parts.
 - Press **?** on the overview for keyboard controls. Drag a 3D molecule to rotate it or focus it and use the arrow keys.
 
@@ -24,7 +24,11 @@ The speed score is correct answers minus errors, with a minimum of zero. Records
 
 ## Chemistry conventions
 
-The 15 combinations follow the supplied IB study table. An electron domain is one bonding region or one lone pair on the central atom. A multiple bond still occupies one region. All rendered angles are idealized. Angles between bonded atoms can be a subset of a row’s electron-domain angles. Real molecular angles are discussed separately. AX₃E₃ and AX₂E₄ are chart predictions and are excluded from real-formula practice.
+The **IB HL chart** redraws the 15 combinations from the supplied study sheet. E marks the central atom, X marks a bonded atom and two dots represent a lone pair. In AXE notation the central atom is A and E counts lone pairs.
+
+**IB chart angles** asks for just the labels printed on the sheet. For example the four-domain row uses `109°`, `<109°` and `≪109°` to show increasing compression. You can type `<<` for `≪`. For the seesaw cell enter `<90, <120`. The separate **Bond angles** exercise asks for all ideal X–A–X angles, including 180° for opposite bonds.
+
+An electron domain is one bonding region or one lone pair on the central atom. A multiple bond still occupies one region. The rotatable 3D models show ideal angles, including 109.5° for tetrahedral sites. Angles between bonded atoms can be a subset of a row’s electron-domain angles. Real molecular angles are discussed separately. AX₃E₃ and AX₂E₄ are chart predictions and are excluded from real-formula practice.
 
 For the background theory and examples see [OpenStax Chemistry, Molecular Structure and Polarity](https://openstax.org/books/chemistry/pages/7-6-molecular-structure-and-polarity), [Chemistry LibreTexts on VSEPR structures and bond angles](https://chem.libretexts.org/Bookshelves/Inorganic_Chemistry/Introduction_to_Inorganic_Chemistry_%28Wikibook%29/01%3A_Review_of_Chemical_Bonding/1.03%3A_The_Shapes_of_Molecules_%28VSEPR_Theory%29_and_Orbital_Hybridization) and [LibreTexts on molecular geometry](https://chem.libretexts.org/Bookshelves/General_Chemistry/Book%3A_General_Chemistry%3A_Principles_Patterns_and_Applications_%28Averill%29/09%3A_Molecular_Geometry_and_Covalent_Bonding_Models/9.02%3A_VSEPR_-_Molecular_Geometry).
 

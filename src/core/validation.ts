@@ -9,14 +9,24 @@ const aliases: Record<string, string> = {
   angular: 'bent',
   vshaped: 'bent',
   sawhorse: 'seesaw',
-  tshape: 'tshaped',
-  trigonalpyramid: 'trigonalpyramidal',
-  squarepyramid: 'squarepyramidal',
-  trigonalbipyramid: 'trigonalbipyramidal',
+  tshaped: 'tshape',
+  bentorangular: 'bent',
+  angularorbent: 'bent',
+  sawhorseorseesaw: 'seesaw',
+  seesaworsawhorse: 'seesaw',
+  trigonalpyramidal: 'trigonalpyramid',
+  squarepyramidal: 'squarepyramid',
+  trigonalbipyramidal: 'trigonalbipyramid',
   tetrahedron: 'tetrahedral',
   octahedron: 'octahedral',
   planartriangular: 'trigonalplanar',
   triangularplanar: 'trigonalplanar',
+}
+// Keep earlier attempts useful when the stored response is an alternative
+// spelling or the adjectival form of a name from the sheet.
+export function recordedShape(answer: string) {
+  const name = normalized(answer)
+  return shapes.find((s) => normalized(s) === (aliases[name] ?? name))
 }
 function distance(a: string, b: string) {
   const d = Array.from({ length: a.length + 1 }, (_, i) =>
@@ -35,11 +45,12 @@ function distance(a: string, b: string) {
   return d[a.length][b.length]
 }
 export function acceptsName(answer: string, expected: string) {
-  const input = normalized(answer),
-    target = normalized(expected)
+  const input = normalized(answer.replace(/\s*\/\s*/g, ' or '))
+  const target = aliases[normalized(expected)] ?? normalized(expected)
   const canonical = aliases[input] ?? input
   if (canonical === target) return true
-  if (!input || shapes.some((s) => normalized(s) === canonical)) return false
+  if (!input || input.length > target.length + 2 || shapes.some((s) => normalized(s) === canonical))
+    return false
   // Dropping "bi" changes the geometry. Never autocorrect one into the other.
   if (
     target.includes('pyramid') &&
@@ -65,12 +76,33 @@ export function acceptsAngles(answer: string, expected: string) {
       .sort((a, b) => a - b)
   const a = parse(answer),
     b = parse(expected)
-  return a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) < 0.06)
+  return (
+    a.length === b.length &&
+    a.every((v, i) => Math.abs(v - b[i]) < 0.06 || (v === 109 && b[i] === 109.5))
+  )
+}
+// Keep the chart's inequality signs. A smaller angle and a more strongly
+// compressed one have distinct marks in the four-domain row.
+export function acceptsChartAngles(answer: string, expected: string) {
+  const parse = (s: string) =>
+    s
+      .trim()
+      .replace(/≪|«/g, '<<')
+      .replace(/<\s+/g, '<')
+      .replace(/°/g, ' ')
+      .replace(/\b109\.5\b/g, '109')
+      .split(/[,\s/;]+/)
+      .filter(Boolean)
+      .sort()
+  const given = parse(answer),
+    wanted = parse(expected)
+  return given.length === wanted.length && wanted.every((v, i) => given[i] === v)
 }
 export type TableVariant =
   | 'Label diagrams'
   | 'Blank table'
   | 'Drag and drop'
+  | 'IB chart angles'
   | 'Bond angles'
   | 'Missing cells'
   | 'Complete mastery'
@@ -78,11 +110,13 @@ export const tableVariants: TableVariant[] = [
   'Label diagrams',
   'Blank table',
   'Drag and drop',
+  'IB chart angles',
   'Bond angles',
   'Missing cells',
   'Complete mastery',
 ]
 export function gradeCell(g: Geometry, variant: TableVariant, answer: string) {
+  if (variant === 'IB chart angles') return acceptsChartAngles(answer, g.chartAngles.join(', '))
   return variant === 'Bond angles'
     ? acceptsAngles(answer, anglesText(g.angles))
     : acceptsName(answer, g.name)

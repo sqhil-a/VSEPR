@@ -32,7 +32,7 @@ type Run = { s: Settings; start: number; offset: number; replay?: Attempt; table
 function App() {
   const [progress, set] = useState(() => load())
   const [stored, storedOk] = useState(true)
-  const [page, setPage] = useState(0)
+  const [page, setPage] = useState(location.hash === '#reference' ? 2 : 0)
   const [modal, open] = useState<'keys' | 'settings' | 'leave' | Settings | Geometry>()
   const [run, setRun] = useState<Run>()
   const [summary, report] = useState<Summary>()
@@ -44,8 +44,17 @@ function App() {
     report(undefined)
     setRun(undefined)
     setPage(i)
+    if (location.protocol !== 'file:')
+      history.replaceState(null, '', location.pathname + location.search + (i === 2 ? '#reference' : ''))
     scroll()
   }
+  useEffect(() => {
+    const followLink = () => {
+      if (!run) go(location.hash === '#reference' ? 2 : 0)
+    }
+    window.addEventListener('hashchange', followLink)
+    return () => window.removeEventListener('hashchange', followLink)
+  }, [run])
   const close = () => open(undefined)
   useEffect(() => {
     storedOk(save(progress))
