@@ -101,7 +101,7 @@ function Exercise({ s, g, index, submit, next }: ExerciseProps) {
   const [answer, show] = useState(false)
   const [checked, stamp] = useState(false)
   const sites = solution(g)
-  const evaluation = grade(g, marks, free)
+  const evaluation = grade(g, marks, free, guided)
   const guidedOrder = [...evaluation.sites].sort(
     (a, b) => depths.indexOf(a.expected.depth) - depths.indexOf(b.expected.depth),
   )
@@ -173,7 +173,7 @@ function Exercise({ s, g, index, submit, next }: ExerciseProps) {
         drawingLevel: s.difficulty,
         prompt: g.axe + ' · ' + g.name + ' · ' + levels[s.difficulty][0],
         response: summary(marks),
-        correct: summary(sites),
+        correct: summary(evaluation.sites.map((row) => row.expected)),
         sketch: marks,
         explanation: [...evaluation.errors, advice[g.id]].join(' '),
         ok: evaluation.ok,
@@ -216,7 +216,7 @@ function Exercise({ s, g, index, submit, next }: ExerciseProps) {
   })
   const prompt = free ? 'Draw from memory' : 'Repair the diagram'
   function padLegend() {
-    if (complete) return summary(sites)
+    if (complete) return summary(marks)
     if (erase) return 'Tap a mark to erase it.'
     if (!marks.length || !edit)
       return free ? 'Drag from E or tap to draw.' : 'Drag from E or tap a site.'
@@ -299,7 +299,7 @@ function Exercise({ s, g, index, submit, next }: ExerciseProps) {
             <div className="draw-complete" role="status">
               <CircleCheck />
               <h2>{first?.ok ? 'Correct diagram' : 'Diagram corrected'}</h2>
-              <p>{advice[g.id]}</p>
+              <p>Chart view · {advice[g.id]}</p>
               <ChartDiagram g={g} />
               <small>IB HL chart · {chartAnglesText(g)}</small>
               {!first?.ok && <small>First attempt saved in Mistakes.</small>}
@@ -401,7 +401,7 @@ function Exercise({ s, g, index, submit, next }: ExerciseProps) {
                       {hint
                         ? advice[g.id]
                         : free
-                          ? 'Use the IB chart layout. You can rotate or mirror it. Include all lone pairs.'
+                          ? 'Include all lone pairs. Rotations, reflections and equivalent views count.'
                           : 'One site is empty and one mark is wrong. Fill the gap and replace the error.'}
                     </p>
                   </>

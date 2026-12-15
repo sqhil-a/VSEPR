@@ -229,3 +229,31 @@ test.describe('touch screen', () => {
     expect((await progress(page)).history[0].ok).toBe(true)
   })
 })
+
+test('credits the reported tetrahedron on submission and corrects a prior false miss on reload', async ({
+  page,
+}) => {
+  await choose(page, 'From memory')
+  for (const m of [
+    { angle: 276, depth: 'line' },
+    { angle: 173, depth: 'line' },
+    { angle: 87, depth: 'front' },
+    { angle: 29, depth: 'back' },
+  ] as const)
+    await aim(page, { ...m, end: 'atom' })
+  await button(page, 'Check diagram').click()
+  await expect(page.getByText('Correct diagram')).toBeVisible()
+  await button(page, 'See results').click()
+  const data = await progress(page)
+  data.history[0].ok = false
+  data.sessions[0].right = 0
+  await page.evaluate(
+    ([key, json]) => localStorage.setItem(key, json),
+    [storageKey, JSON.stringify(data)],
+  )
+  await page.reload()
+  await expect.poll(async () => (await progress(page)).sessions[0].right).toBe(1)
+  expect((await progress(page)).history[0].ok).toBe(true)
+  await button(page, 'Mistakes').click()
+  await expect(page.getByText('No mistakes yet')).toBeVisible()
+})

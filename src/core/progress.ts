@@ -1,6 +1,6 @@
-import { chart, type Geometry } from './chemistry'
+import { byId, chart, type Geometry } from './chemistry'
 import { defaults, type Settings, type Mode } from './options'
-import type { Mark } from './drawing'
+import { grade, advice, type Mark } from './drawing'
 export const skills = {
   molecular: 'Molecular geometry',
   electron: 'Electron geometry',
@@ -56,11 +56,39 @@ export const fresh = (): Progress => ({
   reduced: false,
 })
 export const storageKey = 'vsepr.study.v1'
+// Only promote former misses with a saved sketch. Never revoke earlier credit.
+function creditEquivalentDrawings(progress: Progress) {
+  const credited = new Set<Attempt>()
+  for (const a of progress.history) {
+    if (a.ok || a.mode !== 'draw' || !Array.isArray(a.sketch)) continue
+    const g = byId[a.id]
+    if (!g || a.sketch.length !== g.total || !a.sketch.every((m) => m && Number.isFinite(m.angle)))
+      continue
+    if (!grade(g, a.sketch, a.drawingLevel === 'Advanced').ok) continue
+    a.ok = true
+    a.correct = a.response
+    a.explanation = 'Equivalent view. ' + advice[g.id]
+    credited.add(a)
+  }
+  if (credited.size) {
+    for (const session of progress.sessions) {
+      if (session.mode !== 'draw') continue
+      const items = progress.history.filter(
+        (a) => a.mode === 'draw' && a.at >= session.start && a.at <= session.end,
+      )
+      if (items.length === session.total && items.some((a) => credited.has(a))) {
+        Object.assign(session, record(items, 'draw', session.start, session.done, session.end))
+      }
+    }
+  }
+  return progress
+}
+
 export function load(storage?: Pick<Storage, 'getItem'>): Progress {
   try {
     const data = JSON.parse((storage ?? localStorage).getItem(storageKey) ?? 'null')
     if (data && Array.isArray(data.history) && Array.isArray(data.sessions) && data.last?.ids?.length)
-      return { ...fresh(), ...data }
+      return creditEquivalentDrawings({ ...fresh(), ...data })
   } catch {
     /* Private browsing or unreadable data. Keep the app usable. */
   }

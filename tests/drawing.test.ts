@@ -129,3 +129,72 @@ describe('IB HL drawing exercises', () => {
     expect(makeQuestion({ ...defaults, mode: 'weak' }, g, 0, history).mode).not.toBe('draw')
   })
 })
+
+const screenshot: Mark[] = [
+  { angle: 276, depth: 'line', end: 'atom' },
+  { angle: 173, depth: 'line', end: 'atom' },
+  { angle: 87, depth: 'front', end: 'atom' },
+  { angle: 29, depth: 'back', end: 'atom' },
+]
+it('accepts the reported AX4 view and rejects duplicate depth directions', () => {
+  const g = byId['4-0']
+  expect(grade(g, screenshot, true)).toMatchObject({ ok: true, correct: 4 })
+  expect(
+    grade(
+      g,
+      screenshot.map((m) => (m.depth === 'front' ? { ...m, depth: 'back' } : m)),
+      true,
+    ).ok,
+  ).toBe(false)
+})
+for (const g of chart)
+  it(g.axe + ' accepts the opposite viewing side, including rotations and reversed stroke order', () => {
+    const reverse = solution(g)
+      .map((m): Mark => ({
+        ...m,
+        depth: m.depth === 'front' ? 'back' : m.depth === 'back' ? 'front' : 'line',
+      }))
+      .reverse()
+    expect(grade(g, reverse).ok).toBe(true)
+    for (let n = 1; n < reverse.length; n++) {
+      expect(grade(g, reverse.slice(0, n), false, true).correct).toBe(n)
+    }
+    for (const sign of [-1, 1]) {
+      const sketch = reverse.map((m, i) => ({ ...m, angle: sign * m.angle + 61 + (i % 2 ? 12 : -12) }))
+      expect(grade(g, sketch, true).ok).toBe(true)
+      expect(grade(g, sketch.slice(1), true).ok).toBe(false)
+    }
+  })
+it('checks all lone pair permutations, including equatorial and trans restrictions', () => {
+  for (const g of chart) {
+    const sites = solution(g)
+    for (let mask = 0; mask < 1 << g.total; mask++) {
+      const sketch = sites.map((m, i): Mark => ({ ...m, end: mask & (1 << i) ? 'pair' : 'atom' }))
+      const pairs = sketch.filter((m) => m.end === 'pair')
+      if (pairs.length !== g.pairs) continue
+      const allowed =
+        g.total === 5
+          ? pairs.every((m) => m.angle !== 90 && m.angle !== 270)
+          : g.total === 6
+            ? pairs.filter((m) => pairs.some((n) => distance(m.angle, n.angle) === 180)).length ===
+              2 * Math.floor(g.pairs / 2)
+            : true
+      expect(grade(g, sketch, true).ok, g.axe + ' ' + mask).toBe(allowed)
+      expect(grade(g, sketch).ok).toBe(allowed)
+    }
+  }
+})
+it('accepts a planar equator with an opposing wedge pair', () => {
+  for (const [id, angles] of [
+    ['5-0', [90, 270, 0, 120, 240]],
+    ['6-2', [45, 225, 0, 180, 90, 270]],
+  ] as const) {
+    const g = byId[id]
+    const sketch = angles.map((angle, i): Mark => ({
+      angle,
+      depth: i === 0 ? 'front' : i === 1 ? 'back' : 'line',
+      end: i < g.pairs ? 'pair' : 'atom',
+    }))
+    expect(grade(g, sketch, true).ok).toBe(true)
+  }
+})

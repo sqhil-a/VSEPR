@@ -1,4 +1,4 @@
-import { type Geometry } from './chemistry'
+import { validBuild, type Geometry } from './chemistry'
 import { drawings } from './projection'
 import { poolFor, type Settings } from './options'
 
@@ -109,10 +109,108 @@ function match(target: Mark[], marks: Mark[]) {
     return { expected, actual, ok }
   })
 }
-export function grade(g: Geometry, marks: Mark[], free = false) {
+// Order the chart sites like validBuild: the axial sites first for five
+// domains, and three pairs of opposite sites for six.
+function views(g: Geometry, free: boolean) {
+  const chart = solution(g)
+  const ordered =
+    g.total === 6
+      ? [270, 90, 204, 24, 336, 156].map((angle) => chart.find((m) => m.angle === angle)!)
+      : chart
+  const bases = [ordered]
+  if (free && g.total === 5) {
+    // Look down on the equatorial triangle with the axial bonds angled out.
+    bases.push(
+      [90, 270, 0, 120, 240].map((angle, i) => ({
+        angle,
+        depth: i === 0 ? 'front' : i === 1 ? 'back' : 'line',
+        end: 'atom',
+      })),
+    )
+  }
+  if (free && g.total === 6) {
+    // The square can also lie in the page with the trans pair shown in depth.
+    bases.push(
+      [45, 225, 0, 180, 90, 270].map((angle, i) => ({
+        angle,
+        depth: i === 0 ? 'front' : i === 1 ? 'back' : 'line',
+        end: 'atom',
+      })),
+    )
+  }
+  const variants = [chart]
+  for (let mask = 0; mask < 1 << g.total; mask++) {
+    const layout = ordered.map((_, i) => (mask & (1 << i) ? ('lone' as const) : ('bond' as const)))
+    if (!validBuild(g, layout)) continue
+    for (const base of bases) {
+      // Looking from behind exchanges every near/far direction together.
+      for (const reverse of g.total < 4 ? [false] : [false, true]) {
+        variants.push(
+          base.map(({ angle, depth }, i) => ({
+            angle,
+            depth: !reverse || depth === 'line' ? depth : depth === 'front' ? 'back' : 'front',
+            end: layout[i] === 'lone' ? 'pair' : 'atom',
+          })),
+        )
+      }
+    }
+  }
+  return variants
+}
+
+// A whole-page turn must align all rays at once. Try cyclic correspondences,
+// including reflections. Center the smallest interval of required turns so
+// that the worst angular error is minimized without rounding to a grid.
+function aligned(g: Geometry, marks: Mark[], free: boolean) {
+  const sorted = (list: Mark[]) => [...list].sort((a, b) => normalize(a.angle) - normalize(b.angle))
+  const actual = sorted(marks)
+  let best: ReturnType<typeof match> | undefined
+  let high = -Infinity
+  for (const view of views(g, free)) {
+    const ordered = sorted(view)
+    for (const sign of free ? [1, -1] : [1]) {
+      for (let start = 0; start < (free ? g.total : 1); start++) {
+        const target = actual.map((_, i) => ordered[(start + sign * i + g.total) % g.total])
+        const offsets = actual.map((m, i) => m.angle - sign * target[i].angle)
+        const shift = offsets.map((x) => normalize(x - offsets[0] + 180) - 180)
+        const turn = free ? offsets[0] + (Math.max(...shift) + Math.min(...shift)) / 2 : 0
+        const errors = offsets.map((x) => distance(turn, x))
+        if (Math.max(...errors) > 18) continue
+        let score = -errors.reduce((a, b) => a + b, 0) / 100
+        const rows = target.map((m, i) => {
+          const a = actual[i]
+          const expected = { ...m, angle: normalize(sign * m.angle + turn) }
+          const ok = a.depth === m.depth && a.end === m.end
+          score += ok ? 100 : a.depth === m.depth || a.end === m.end ? 5 : 0
+          return { expected, actual: a, ok }
+        })
+        if (score > high) {
+          high = score
+          best = rows
+        }
+      }
+    }
+  }
+  return best
+}
+export function grade(g: Geometry, marks: Mark[], free = false, guided = false) {
   const reference = solution(g)
-  let best = match(reference, marks)
-  if (free && marks.length) {
+  const fit = marks.length === g.total ? aligned(g, marks, free) : undefined
+  let best = fit ?? match(reference, marks)
+  // Keep the chart as the initial guide, but follow a valid alternative
+  // as soon as the learner chooses a different equivalent site.
+  if (guided && marks.length < g.total && best.some((row) => row.actual && !row.ok)) {
+    let matched = best.filter((row) => row.ok).length
+    for (const view of views(g, false)) {
+      const rows = match(view, marks)
+      const count = rows.filter((row) => row.ok).length
+      if (count > matched) {
+        best = rows
+        matched = count
+      }
+    }
+  }
+  if (!fit && free && marks.length) {
     // Fit a single rigid view for the whole drawing, never rotate individual bonds.
     // Fit positions first, then resolve symmetries by depth and atom/pair identity.
     let high = -Infinity
@@ -191,12 +289,12 @@ export function strokeTip(g: Geometry, m: Mark) {
   if (g.total === 2) return 'Keep both bonds in the page, on opposite sides of E.'
   if (g.total === 3)
     return pair
-      ? 'Put two dots at the top. The lone pair stays in the same plane as the bonds.'
+      ? 'Use two dots. The lone pair stays in the same plane as the bonds.'
       : 'Space three directions evenly in the page. No wedges are needed.'
   if (g.total === 4) {
     if (m.depth === 'line')
       return pair
-        ? 'The top site holds the lone pair. Choose Lone pair to replace X with dots.'
+        ? 'Choose Lone pair to place two dots at the end of this line.'
         : 'Use a plain line for a bond in the plane of the page.'
     if (pair)
       return m.depth === 'front'
