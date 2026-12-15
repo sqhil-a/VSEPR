@@ -11,14 +11,14 @@ export function localPoint(e: PointerEvent<SVGSVGElement>) {
 type PadProps = {
   marks: Mark[]
   guides: Mark[]
-  tool: Omit<Mark, 'angle'> | null
+  markAt: ((angle: number) => Mark) | null
   place: (angle: number, erase?: boolean) => void
   next?: Mark
   result?: Grade
   locked: boolean
 }
 
-export function DrawingPad({ marks, guides, tool, place, next, result, locked }: PadProps) {
+export function DrawingPad({ marks, guides, markAt, place, next, result, locked }: PadProps) {
   const pointer = useRef<number | null>(null)
   const [preview, show] = useState<number>()
   const [cursor, aim] = useState<number>()
@@ -157,8 +157,8 @@ export function DrawingPad({ marks, guides, tool, place, next, result, locked }:
           )
         })}
         {active !== undefined && (
-          <g color={tool ? 'var(--mint)' : 'var(--red)'} opacity={preview === undefined ? 0.65 : 0.95}>
-            {tool && <Ray mark={{ angle: active, ...tool }} />}
+          <g color={markAt ? 'var(--mint)' : 'var(--red)'} opacity={preview === undefined ? 0.65 : 0.95}>
+            {markAt && <Ray mark={markAt(active)} />}
             <circle
               cx={point(active, 124)[0]}
               cy={point(active, 124)[1]}

@@ -27,8 +27,6 @@ import {
   summary,
   tools,
   where,
-  type Depth,
-  type End,
   type Mark,
 } from '../core/drawing'
 import type { Settings } from '../core/options'
@@ -69,6 +67,12 @@ export default function DrawingSession({ s, record, finish }: SessionProps) {
   )
 }
 
+type Brush = Pick<Mark, 'depth' | 'end'>
+type Tool = Brush & {
+  pending?: Partial<Brush>
+  repeat?: Partial<Brush>
+}
+
 type ExerciseProps = {
   s: Settings
   g: Geometry
@@ -86,8 +90,8 @@ function Exercise({ s, g, index, submit, next }: ExerciseProps) {
   const [stack, setStack] = useState<Mark[][]>([initial])
   const [position, seek] = useState(0)
   const marks = stack[position]
-  const [depth, choose] = useState<Depth>('line')
-  const [end, selectEnd] = useState<End>('atom')
+  const [{ depth, end, pending, repeat }, setTool] = useState<Tool>({ depth: 'line', end: 'atom' })
+  const edit = pending ?? repeat
   const [erase, remove] = useState(false)
   const [lesson, teach] = useState(false)
   const [hint, reveal] = useState(false)
@@ -105,18 +109,32 @@ function Exercise({ s, g, index, submit, next }: ExerciseProps) {
   const goal = step?.expected
   const correction = evaluation.sites.find((row) => !row.ok)?.expected
   const last = index + 1 === s.count
-  const tool = erase ? null : { depth, end }
   const showingMistakes = !!first && !complete
   const count = g.bonds + ' bonds · ' + g.pairs + ' lone pair' + (g.pairs === 1 ? '' : 's')
-  function selectStroke(d: Depth) {
-    choose(d)
+  function select(choice: Pick<Brush, 'depth'> | Pick<Brush, 'end'>) {
+    setTool((previous) => ({
+      ...previous,
+      ...choice,
+      pending: { ...previous.pending, ...choice },
+      repeat: choice,
+    }))
     remove(false)
   }
-  function selectTip(t: End) {
-    selectEnd(t)
-    remove(false)
+  function clearPending() {
+    setTool((previous) => (previous.pending ? { ...previous, pending: undefined } : previous))
+  }
+  function toggleErase() {
+    clearPending()
+    remove(!erase)
+  }
+  function markAt(angle: number): Mark {
+    const old = nearest(marks, angle, 0)
+    // New sites use both tools. Edits apply only the choices made since the
+    // last placement, or repeat the last individual tool for successive taps.
+    return old ? { ...old, ...edit } : { angle, depth, end }
   }
   function change(i: number) {
+    clearPending()
     seek(i)
     warn('')
     stamp(false)
@@ -136,8 +154,12 @@ function Exercise({ s, g, index, submit, next }: ExerciseProps) {
         warn('All sites are occupied. Tap a mark to replace it or erase one first.')
         return
       }
-      if (old?.depth === depth && old.end === end) return
-      others.push({ angle, depth, end })
+      const updated = markAt(angle)
+      if (old?.depth === updated.depth && old.end === updated.end) {
+        clearPending()
+        return
+      }
+      others.push(updated)
     }
     update(others)
   }
@@ -185,14 +207,22 @@ function Exercise({ s, g, index, submit, next }: ExerciseProps) {
         else if (!checked) check()
       }
       if (complete) return
-      if (/^[1-3]$/.test(key)) selectStroke(depths[+key - 1])
-      if (key === 'x' || key === 'l') selectTip(key === 'x' ? 'atom' : 'pair')
-      if (key === 'e') remove(!erase)
+      if (/^[1-3]$/.test(key)) select({ depth: depths[+key - 1] })
+      if (key === 'x' || key === 'l') select({ end: key === 'x' ? 'atom' : 'pair' })
+      if (key === 'e' && !e.repeat) toggleErase()
     }
     window.addEventListener('keydown', handle)
     return () => window.removeEventListener('keydown', handle)
   })
-  const prompt = guided ? 'Follow the guides' : free ? 'Draw from memory' : 'Repair the diagram'
+  const prompt = free ? 'Draw from memory' : 'Repair the diagram'
+  function padLegend() {
+    if (complete) return summary(sites)
+    if (erase) return 'Tap a mark to erase it.'
+    if (!marks.length || !edit)
+      return free ? 'Drag from E or tap to draw.' : 'Drag from E or tap a site.'
+    if (edit.depth && edit.end) return 'Tap a mark to change both its stroke and end.'
+    return edit.depth ? 'Tap a mark to change only its stroke.' : 'Tap a mark to change only its end.'
+  }
   return (
     <section className="drawing-session fade">
       <div className="progress-caption">
@@ -255,20 +285,14 @@ function Exercise({ s, g, index, submit, next }: ExerciseProps) {
             <DrawingPad
               marks={marks}
               guides={free ? [] : sites}
-              tool={tool}
+              markAt={erase ? null : markAt}
               place={place}
               next={guided ? goal : showingMistakes ? correction : undefined}
               result={first ? evaluation : undefined}
               locked={complete}
             />
           </div>
-          <small className="pad-legend">
-            {complete
-              ? summary(sites)
-              : erase
-                ? 'Tap a mark to erase it.'
-                : 'Drag from E or tap ' + (free ? 'to draw' : 'a site') + '. Tap a mark to replace it.'}
-          </small>
+          <small className="pad-legend">{padLegend()}</small>
         </div>
         <div className="draw-side">
           {complete ? (
@@ -285,12 +309,7 @@ function Exercise({ s, g, index, submit, next }: ExerciseProps) {
               <div className="draw-controls">
                 <div className="row draw-label">
                   <h3>Stroke</h3>
-                  <button
-                    className="text"
-                    aria-pressed={erase}
-                    title="Eraser (E)"
-                    onClick={() => remove(!erase)}
-                  >
+                  <button className="text" aria-pressed={erase} title="Eraser (E)" onClick={toggleErase}>
                     <Eraser />
                     Erase
                   </button>
@@ -301,7 +320,7 @@ function Exercise({ s, g, index, submit, next }: ExerciseProps) {
                       key={d}
                       title={tools[d][0] + ' (' + (i + 1) + ')'}
                       aria-pressed={!erase && depth === d}
-                      onClick={() => selectStroke(d)}
+                      onClick={() => select({ depth: d })}
                     >
                       <StrokeIcon depth={d} />
                       <span>
@@ -316,7 +335,7 @@ function Exercise({ s, g, index, submit, next }: ExerciseProps) {
                   <button
                     title="Atom (X)"
                     aria-pressed={!erase && end === 'atom'}
-                    onClick={() => selectTip('atom')}
+                    onClick={() => select({ end: 'atom' })}
                   >
                     <X />
                     Atom
@@ -324,7 +343,7 @@ function Exercise({ s, g, index, submit, next }: ExerciseProps) {
                   <button
                     title="Lone pair (L)"
                     aria-pressed={!erase && end === 'pair'}
-                    onClick={() => selectTip('pair')}
+                    onClick={() => select({ end: 'pair' })}
                   >
                     <b>••</b>Lone pair
                   </button>

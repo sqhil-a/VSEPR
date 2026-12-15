@@ -21,7 +21,7 @@ Use the same browser profile and file location each time. Progress lives in brow
 Open [**Diagram drawing**](https://sqhil-a.github.io/VSEPR/#drawing) or select **Draw** in a reference cell. **Wedge lesson** lets you trace both edges of a solid wedge, close it and shade it. For a dashed wedge, draw parallel crossbars that get longer as you move out from E. Tilt the page to see the bond from the side.
 
 - **Guided** starts with a tetrahedron and teaches one site at a time. Guided work counts as assisted practice.
-- **Repair** leaves one site empty and changes another stroke or endpoint. Select the right tools and tap the mark to replace it.
+- **Repair** leaves one site empty and changes another stroke or endpoint. Choose a stroke to change just the line or wedge, or choose Atom or Lone pair to change just the endpoint. To replace both, select both before tapping the mark.
 - **From memory** starts with a blank pad. It checks directions, wedge types and the placement of atoms and lone pairs against the supplied chart. The whole drawing can be rotated or mirrored, with 18° of leeway per projected direction. This tolerance applies to the sketch on the page, separate from the molecular bond angles. Other viewing angles may produce valid drawings outside this exercise.
 
 Drag outward from E or tap the pad. Use **1**, **2** and **3** for a line, solid wedge and dashed wedge. **X** selects an atom, **L** selects a lone pair and **E** selects the eraser. With the pad focused, aim with the arrow keys and press Space to draw or Delete to erase. Use Undo and Redo to revise strokes.
