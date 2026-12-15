@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { ArrowRight, BookOpenCheck, ChevronRight, RotateCcw, Trophy } from 'lucide-react'
+import { Sketch } from './Sketch'
+import { solution, levels } from '../core/drawing'
 import { byId, chart } from '../core/chemistry'
 import { modes, type Settings } from '../core/options'
 import {
@@ -23,13 +25,26 @@ export function ReviewList({ attempts, retry }: { attempts: Attempt[]; retry: (a
             <span>
               <b>{a.prompt}</b>
               <small>
-                {skills[a.skill]} · {dateText(a.at)} {a.hint ? ' · Hint used' : ''}
+                {skills[a.skill]} · {dateText(a.at)}{' '}
+                {a.hint && a.drawingLevel !== 'Guided' ? ' · Hint used' : ''}
                 {a.unsure ? ' · Unsure' : ''}
               </small>
             </span>
             <ChevronRight />
           </summary>
           <div className="review-detail">
+            {a.sketch && (
+              <div className="review-drawings">
+                <div>
+                  Your drawing
+                  <Sketch marks={a.sketch} />
+                </div>
+                <div>
+                  Chart view
+                  <Sketch marks={solution(byId[a.id])} />
+                </div>
+              </div>
+            )}
             <dl>
               <div>
                 <dt>Your answer</dt>
@@ -116,7 +131,7 @@ export function Results({
   retry,
 }: {
   summary: Summary
-  again: () => void
+  again: (s: Settings) => void
   home: () => void
   retry: (a: Attempt) => void
 }) {
@@ -127,8 +142,13 @@ export function Results({
   const [onlyMissed, toggle] = useState(false)
   const right = items.filter((a) => a.ok).length
   const difficult = chart.filter((g) =>
-    items.some((a) => a.id === g.id && (!a.ok || a.hint || a.unsure)),
+    items.some((a) => a.id === g.id && (!a.ok || (a.hint && a.drawingLevel !== 'Guided') || a.unsure)),
   )
+  const draw = s.mode === 'draw'
+  const memory = draw && s.difficulty !== 'Advanced'
+  function practiceDrawings(ids: string[]) {
+    again({ ...s, difficulty: 'Advanced', ids, count: ids.length })
+  }
   const complete = exam && right === 43
   return (
     <main className="wrap page narrow results fade">
@@ -143,6 +163,14 @@ export function Results({
           <Trophy />
           {complete ? 'Perfect exam · 43 out of 43' : 'Mastered ' + milestones.join(', ')}
         </div>
+      )}
+      {draw && (
+        <p className="drawing-score">
+          {levels[s.difficulty][0]} ·{' '}
+          {s.difficulty === 'Guided'
+            ? 'Guided diagrams count as assisted practice.'
+            : 'Scores use the first check of each diagram.'}
+        </p>
       )}
       <div className="panel score">
         <div>
@@ -201,8 +229,24 @@ export function Results({
           )}
         </section>
       )}
-      <div className="row">
-        <button className="primary" onClick={again}>
+      <div className="row result-actions">
+        {memory && (
+          <button
+            className="primary"
+            onClick={() => practiceDrawings([...new Set(items.map((a) => a.id))])}
+          >
+            Try from memory <ArrowRight />
+          </button>
+        )}
+        {draw && !memory && difficult.length > 0 && (
+          <button className="primary" onClick={() => practiceDrawings(difficult.map((g) => g.id))}>
+            Review again <ArrowRight />
+          </button>
+        )}
+        <button
+          className={memory || (draw && difficult.length) ? 'secondary' : 'primary'}
+          onClick={() => again(s)}
+        >
           <RotateCcw />
           Study again
         </button>

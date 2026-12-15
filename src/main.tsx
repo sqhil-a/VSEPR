@@ -21,6 +21,7 @@ import { Practice, Setup } from './ui/Practice'
 import { Explorer, Reference } from './ui/Reference'
 import { Results, Notebook, type Summary } from './ui/Review'
 import TableLab from './study/TableLab'
+import DrawingSession from './study/DrawingSession'
 import Questions from './study/Questions'
 const nav = [
   ['Overview', LayoutDashboard],
@@ -32,8 +33,12 @@ type Run = { s: Settings; start: number; offset: number; replay?: Attempt; table
 function App() {
   const [progress, set] = useState(() => load())
   const [stored, storedOk] = useState(true)
-  const [page, setPage] = useState(location.hash === '#reference' ? 2 : 0)
-  const [modal, open] = useState<'keys' | 'settings' | 'leave' | Settings | Geometry>()
+  const [page, setPage] = useState(
+    location.hash === '#reference' ? 2 : location.hash === '#drawing' ? 1 : 0,
+  )
+  const [modal, open] = useState<'keys' | 'settings' | 'leave' | Settings | Geometry | undefined>(() =>
+    location.hash === '#drawing' ? withMode(defaults, 'draw') : undefined,
+  )
   const [run, setRun] = useState<Run>()
   const [summary, report] = useState<Summary>()
   const data = useMemo(() => metrics(progress.history), [progress.history])
@@ -50,12 +55,21 @@ function App() {
   }
   useEffect(() => {
     const followLink = () => {
-      if (!run) go(location.hash === '#reference' ? 2 : 0)
+      if (run) return
+      if (location.hash === '#drawing') {
+        report(undefined)
+        setPage(1)
+        open(withMode(defaults, 'draw'))
+      } else go(location.hash === '#reference' ? 2 : 0)
     }
     window.addEventListener('hashchange', followLink)
     return () => window.removeEventListener('hashchange', followLink)
   }, [run])
-  const close = () => open(undefined)
+  const close = () => {
+    if (location.hash === '#drawing' && location.protocol !== 'file:')
+      history.replaceState(null, '', location.pathname + location.search)
+    open(undefined)
+  }
   useEffect(() => {
     storedOk(save(progress))
   }, [progress])
@@ -94,6 +108,10 @@ function App() {
   function replay(a: Attempt) {
     const tableMode = a.skill === 'electron' ? 'choice' : a.skill === 'angle' ? 'angles' : 'recall'
     const s = withMode(target(byId[a.id]), a.mode === 'table' ? tableMode : a.mode)
+    if (a.mode === 'draw') {
+      begin({ ...s, difficulty: a.drawingLevel ?? 'Guided', count: 1 }, a)
+      return
+    }
     begin(
       { ...s, count: 3, mode: a.mode === 'speed' ? 'choice' : s.mode, seconds: 0, hints: true },
       a.mode === 'speed' ? { ...a, mode: 'choice' } : a,
@@ -195,7 +213,9 @@ function App() {
       )}
       {run ? (
         <main className="wrap study" key={run.start}>
-          {run.s.mode === 'table' || (run.s.mode === 'exam' && !run.table) ? (
+          {run.s.mode === 'draw' ? (
+            <DrawingSession s={run.s} record={add} finish={finish} />
+          ) : run.s.mode === 'table' || (run.s.mode === 'exam' && !run.table) ? (
             <TableLab
               s={run.s}
               exam={run.s.mode === 'exam'}
@@ -221,7 +241,7 @@ function App() {
           )}
         </main>
       ) : summary ? (
-        <Results summary={summary} again={() => begin(summary.s)} home={() => go(0)} retry={replay} />
+        <Results summary={summary} again={actions.start} home={() => go(0)} retry={replay} />
       ) : page === 0 ? (
         <Overview progress={progress} data={data} actions={actions} />
       ) : page === 1 ? (
@@ -262,6 +282,9 @@ function App() {
               ['Submit or continue', 'Enter'],
               ['Move between cells', 'Tab'],
               ['Move in table', 'Arrow keys'],
+              ['Drawing tools', '1 – 3'],
+              ['Atom, lone pair or eraser', 'X / L / E'],
+              ['Aim on drawing pad', '← / →'],
               ['Rotate focused model', 'Arrow keys'],
               ['Select focused site', 'Space'],
               ['Settings', ','],

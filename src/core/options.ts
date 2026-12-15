@@ -4,6 +4,7 @@ import type { TableVariant } from './validation'
 export const modes = {
   choice: ['Multiple choice', 'Pick the molecular geometry'],
   recall: ['Rapid recall', 'Type the shape from memory'],
+  draw: ['Diagram drawing', 'Practice solid and dashed wedges'],
   table: ['Table labelling', 'Reconstruct the VSEPR chart'],
   visual: ['Visual identification', 'Read a 3D model'],
   build: ['Build the molecule', 'Place atoms and lone pairs'],
@@ -43,6 +44,17 @@ export const defaults: Settings = {
   showPairs: true,
 }
 export function withMode(s: Settings, mode: Mode): Settings {
+  if (mode === 'draw')
+    return {
+      ...s,
+      mode,
+      difficulty: 'Guided',
+      count: s.ids.length,
+      seconds: 0,
+      instant: true,
+      hints: true,
+      focus: false,
+    }
   if (mode === 'table' && s.variant === 'Complete mastery')
     return { ...s, mode, ids: defaults.ids, seconds: 0, instant: false }
   if (mode === 'exam') return { ...defaults, mode, count: 18, hints: false, instant: false }

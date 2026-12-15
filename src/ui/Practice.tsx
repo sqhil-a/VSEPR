@@ -2,6 +2,7 @@ import { ArrowRight, Check, ChevronRight, GraduationCap } from 'lucide-react'
 import { useState } from 'react'
 import { chart, counts, row, type Geometry } from '../core/chemistry'
 import { modes, defaults, presets, poolFor, withMode, type Settings, type Mode } from '../core/options'
+import { levels } from '../core/drawing'
 import { tableVariants } from '../core/validation'
 import { icons, Modal, Segments, Toggle } from './common'
 import { ModeRow, type Actions } from './Overview'
@@ -18,13 +19,15 @@ export function Practice({ actions }: { actions: Actions }) {
         <section>
           <h3>Study modes</h3>
           <div className="mode-bank panel">
-            {(Object.keys(modes) as Mode[]).slice(0, 10).map((mode) => (
-              <ModeRow
-                mode={mode}
-                key={mode}
-                click={() => actions.configure(withMode(defaults, mode))}
-              />
-            ))}
+            {(Object.keys(modes) as Mode[])
+              .filter((mode) => mode !== 'exam' && mode !== 'mixed')
+              .map((mode) => (
+                <ModeRow
+                  mode={mode}
+                  key={mode}
+                  click={() => actions.configure(withMode(defaults, mode))}
+                />
+              ))}
           </div>
         </section>
         <section>
@@ -64,9 +67,14 @@ export function Setup({
   bests: Record<number, number>
 }) {
   const [s, set] = useState(initial)
-  const update = (patch: Partial<Settings>) => set({ ...s, ...patch })
+  const update = (patch: Partial<Settings>) => {
+    // Keep the default drawing round at one pass through the selection.
+    const followSelection = s.mode === 'draw' && s.count === s.ids.length
+    set({ ...s, ...patch, ...(followSelection && patch.ids ? { count: patch.ids.length } : {}) })
+  }
   const Icon = icons[s.mode]
   const exam = s.mode === 'exam',
+    draw = s.mode === 'draw',
     table = s.mode === 'table',
     speed = s.mode === 'speed',
     full = table && s.variant === 'Complete mastery'
@@ -108,6 +116,22 @@ export function Setup({
           </div>
         ) : (
           <>
+            {draw && (
+              <div className="drawing-setup">
+                <div className="segments" role="group" aria-label="Drawing exercise">
+                  {(Object.keys(levels) as Settings['difficulty'][]).map((key) => (
+                    <button
+                      key={key}
+                      aria-pressed={s.difficulty === key}
+                      onClick={() => update({ difficulty: key })}
+                    >
+                      {levels[key][0]}
+                    </button>
+                  ))}
+                </div>
+                <p>{levels[s.difficulty][1]} Includes a hands-on wedge lesson.</p>
+              </div>
+            )}
             {table && (
               <>
                 <label className="field">
@@ -174,7 +198,7 @@ export function Setup({
             ) : (
               !table && (
                 <label className="field">
-                  Questions
+                  {draw ? 'Diagrams' : 'Questions'}
                   <input
                     className="numeric"
                     type="number"
@@ -239,7 +263,7 @@ export function Setup({
                 toggle={() => update({ showPairs: !s.showPairs })}
               />
             )}
-            {!table && !speed && (
+            {!draw && !table && !speed && (
               <div className="field">
                 Difficulty
                 <Segments
@@ -250,7 +274,7 @@ export function Setup({
                 />
               </div>
             )}
-            {!table && s.mode !== 'weak' && (
+            {!draw && !table && s.mode !== 'weak' && (
               <Toggle
                 label="Focus on weak geometries"
                 on={s.focus}
@@ -263,7 +287,7 @@ export function Setup({
                 diagnostic mix.
               </p>
             )}
-            {!speed && (
+            {!draw && !speed && (
               <>
                 <label className="field">
                   Time limit
@@ -305,7 +329,9 @@ export function Setup({
           {!pool.length
             ? 'Select at least one geometry'
             : !table && !speed && s.count < 1
-              ? 'Set a question count'
+              ? draw
+                ? 'Set a diagram count'
+                : 'Set a question count'
               : ''}
         </span>
         <button

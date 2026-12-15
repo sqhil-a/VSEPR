@@ -218,7 +218,7 @@ export function makeQuestion(
       if (shape && shape !== g.name) counts.set(shape, (counts.get(shape) ?? 0) + 1)
     }
     const mostConfused = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0]
-    const worst = mistakes[0]
+    const worst = mistakes.find((a) => a.mode !== 'draw')
     if (mostConfused && index % 2 === 0) {
       q.options = shuffle([g.name, mostConfused])
       q.task = 'Which shape matches this arrangement?'

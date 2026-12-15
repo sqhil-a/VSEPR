@@ -1,6 +1,6 @@
 # VSEPR
 
-[**Open the VSEPR trainer**](https://sqhil-a.github.io/VSEPR/) · [**IB HL chart**](https://sqhil-a.github.io/VSEPR/#reference)
+[**Open the VSEPR trainer**](https://sqhil-a.github.io/VSEPR/) · [**Drawing practice**](https://sqhil-a.github.io/VSEPR/#drawing) · [**IB HL chart**](https://sqhil-a.github.io/VSEPR/#reference)
 
 For offline study, [download the standalone HTML file](https://github.com/sqhil-a/VSEPR/raw/refs/heads/main/docs/index.html) and open it in a browser. It includes the app, molecule renderer, icons and fonts.
 
@@ -16,6 +16,18 @@ Use the same browser profile and file location each time. Progress lives in brow
 - The **Final mastery exam** grades 15 molecular shapes, five electron geometries, five sets of ideal domain angles and 18 applied questions. Results appear after both parts.
 - Press **?** on the overview for keyboard controls. Drag a 3D molecule to rotate it or focus it and use the arrow keys.
 
+## Drawing practice
+
+Open [**Diagram drawing**](https://sqhil-a.github.io/VSEPR/#drawing) or select **Draw** in a reference cell. **Wedge lesson** lets you trace both edges of a solid wedge, close it and shade it. For a dashed wedge, draw parallel crossbars that get longer as you move out from E. Tilt the page to see the bond from the side.
+
+- **Guided** starts with a tetrahedron and teaches one site at a time. Guided work counts as assisted practice.
+- **Repair** leaves one site empty and changes another stroke or endpoint. Select the right tools and tap the mark to replace it.
+- **From memory** starts with a blank pad. It checks directions, wedge types and the placement of atoms and lone pairs against the supplied chart. The whole drawing can be rotated or mirrored, with 18° of leeway per projected direction. This tolerance applies to the sketch on the page, separate from the molecular bond angles. Other viewing angles may produce valid drawings outside this exercise.
+
+Drag outward from E or tap the pad. Use **1**, **2** and **3** for a line, solid wedge and dashed wedge. **X** selects an atom, **L** selects a lone pair and **E** selects the eraser. With the pad focused, aim with the arrow keys and press Space to draw or Delete to erase. Use Undo and Redo to revise strokes.
+
+The first check sets the score. Correct any mistakes in place or revisit your first drawing alongside the chart in **Mistakes**. At the end of a guided or repair round, **Try from memory** repeats the same shapes on a blank pad.
+
 ## What the numbers mean
 
 Each chart cell has independent review history. Accuracy is the proportion of submitted answers marked correct. Mastery also considers successful recall over time, the variety of skills used and whether an answer required help. Mastered status requires independent recall across at least three skills and two calendar days. Returning to a due item, a slow response or a past confusion takes priority in focused sessions.
@@ -25,6 +37,8 @@ The speed score is correct answers minus errors, with a minimum of zero. Records
 ## Chemistry conventions
 
 The **IB HL chart** redraws the 15 combinations from the supplied study sheet. E marks the central atom, X marks a bonded atom and two dots represent a lone pair. In AXE notation the central atom is A and E counts lone pairs.
+
+The drawing tools follow the [IUPAC solid and hashed wedge convention](https://publications.iupac.org/publications/pac/2006/7810/7810x1897.html). The narrow end rests beside the central atom. A solid wedge projects toward the viewer and a dashed wedge projects behind the page. The supplied chart also uses directional guides to place lone pairs. These guides end in dots and do not add bonds.
 
 **IB chart angles** asks for just the labels printed on the sheet. For example the four-domain row uses `109°`, `<109°` and `≪109°` to show increasing compression. You can type `<<` for `≪`. For the seesaw cell enter `<90, <120`. The separate **Bond angles** exercise asks for all ideal X–A–X angles, including 180° for opposite bonds.
 
@@ -47,4 +61,4 @@ Use Node 22.12+ or Node 24. Run `npm ci` to restore dependencies.
 
 GitHub Pages serves `/docs` from `main`. After changing the source, run `npm run build` and commit the updated `docs/index.html` alongside the source changes. The same standalone build is available locally at `dist/index.html`.
 
-The React and TypeScript source separates chemistry, question generation, validation, mastery and storage in `src/core`. The study screens are in `src/study`. The renderer in `src/ui/Molecule.tsx` projects Three.js vectors and quaternion rotations into SVG. The chart, explorer, quizzes and builder all use the same coordinates.
+The React and TypeScript source separates chemistry, question generation, validation, mastery and storage in `src/core`. The study screens are in `src/study`. The renderer in `src/ui/Molecule.tsx` projects Three.js vectors and quaternion rotations into SVG. The IB chart and drawing exercises share the page projections in `src/core/projection.ts`. The rotatable models and builder use idealized 3D coordinates from `src/core/chemistry.ts`.

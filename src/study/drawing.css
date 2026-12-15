@@ -1,0 +1,475 @@
+.drawing-setup {
+  margin: 18px 0 4px;
+}
+.drawing-setup .segments button,
+.lesson .segments button,
+.chart-actions button {
+  flex: 1;
+}
+.chart-actions {
+  margin-top: 18px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.facts .chart-actions .primary {
+  margin: 0;
+  width: auto;
+}
+.chart-actions button {
+  padding: 0 11px;
+}
+.visually-hidden {
+  position: absolute;
+  overflow: hidden;
+  height: 1px;
+  width: 1px;
+  clip-path: inset(50%);
+}
+.drawing-session {
+  max-width: 960px;
+  margin: auto;
+}
+.drawing-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 26px 0 18px;
+  color: var(--dim);
+}
+.drawing-heading h1 {
+  color: var(--text);
+}
+.drawing-heading h1 span {
+  margin-left: 7px;
+  color: var(--dim);
+  font-size: 0.8em;
+  font-weight: 470;
+  letter-spacing: 0;
+}
+.draw-workspace {
+  display: grid;
+  grid-template-columns: 1fr minmax(320px, 35%);
+  overflow: hidden;
+}
+.paper {
+  background-color: #151719;
+  background-image: radial-gradient(#ffffff15 1px, transparent 1px);
+  background-size: 18px 18px;
+  background-position: center;
+}
+.artboard {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  position: relative;
+  justify-content: space-between;
+  border-right: 1px solid var(--line);
+}
+.draw-edit {
+  padding: 12px 15px 0 22px;
+  gap: 3px;
+  min-height: 46px;
+}
+.draw-edit span {
+  font-size: 13px;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+  margin-right: auto;
+}
+.draw-stage {
+  flex: auto;
+  min-height: clamp(300px, 46vh, 430px);
+  position: relative;
+}
+.drawing-pad {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  outline-offset: -4px;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.drawing-pad[tabindex='-1'] {
+  cursor: default;
+  touch-action: pan-y;
+}
+.draw-guide {
+  color: #63696e;
+}
+.draw-guide.current {
+  color: var(--mint);
+}
+.pad-aim,
+.pad-legend,
+.draw-note {
+  text-align: center;
+  font-size: 12.5px;
+}
+.pad-legend {
+  padding: 13px 10px 19px;
+}
+.pad-aim {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 100%;
+  pointer-events: none;
+  background: var(--surface);
+  color: var(--text);
+  padding: 4px 9px;
+  border-radius: 5px;
+}
+.draw-side {
+  padding: 23px 24px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.draw-label {
+  justify-content: space-between;
+}
+.draw-label h3 {
+  color: var(--text);
+  margin: 0;
+}
+.stroke-buttons {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+.stroke-buttons button,
+.draw-ends button {
+  border: 1px solid #383b40;
+  background: #202225;
+  border-radius: 9px;
+  min-height: 40px;
+  font-weight: 510;
+  font-size: 13px;
+}
+.stroke-buttons button {
+  text-align: left;
+  justify-content: flex-start;
+  gap: 15px;
+  min-height: 56px;
+  padding: 7px 12px;
+}
+.stroke-buttons kbd {
+  margin-left: auto;
+  font-size: 11px;
+  padding: 1px 5px;
+  color: var(--sub);
+  background: none;
+}
+.stroke-buttons small {
+  font-size: 12px;
+}
+.stroke-buttons .stroke-icon {
+  width: 43px;
+  overflow: visible;
+}
+.stroke-icon path {
+  stroke-width: 4;
+}
+.draw-ends {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 12px;
+}
+.draw-ends button b {
+  letter-spacing: 2px;
+  font-size: 17px;
+  font-weight: 680;
+  line-height: 1;
+}
+.draw-controls button:not(.text):hover {
+  background: #2b2d30;
+}
+.draw-controls button[aria-pressed='true']:not(.text) {
+  border-color: #79dcbc89;
+  color: var(--mint);
+  background: #20332f;
+}
+.draw-controls button[aria-pressed='true'] small {
+  color: #a4cbbf;
+}
+.draw-instruction {
+  padding-top: 17px;
+  border-top: 1px solid var(--line);
+}
+.draw-instruction p,
+.draw-complete p {
+  font-size: 13px;
+  margin-top: 5px;
+  line-height: 1.55;
+}
+.draw-instruction > .text {
+  margin-top: 6px;
+  color: var(--mint);
+}
+.draw-instruction .chart-diagram,
+.draw-complete .chart-diagram {
+  width: 100%;
+  max-height: 180px;
+  margin: 16px auto 0;
+}
+.draw-complete {
+  text-align: center;
+  margin: auto 0;
+}
+.draw-complete svg.lucide {
+  width: 27px;
+  height: 27px;
+  color: var(--mint);
+  margin-bottom: 8px;
+}
+.draw-complete small {
+  margin-top: 10px;
+}
+.draw-submit {
+  display: flex;
+  gap: 14px;
+  margin-top: auto;
+}
+.draw-submit .primary {
+  flex: auto;
+}
+.draw-submit .text {
+  padding: 0 6px;
+}
+.draw-note {
+  margin: 17px auto 0;
+  max-width: 680px;
+  color: var(--sub);
+}
+.lesson .segments button {
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 2px;
+}
+.lesson .segments svg {
+  width: 38px;
+}
+.lesson .segments [aria-pressed='true'] svg {
+  color: var(--mint);
+}
+.lesson p {
+  min-height: 46px;
+  margin: 15px 0 0;
+}
+.trace {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin: 15px 0 12px;
+  touch-action: none;
+  cursor: crosshair;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.trace-status span {
+  font-size: 13px;
+  margin-right: auto;
+}
+.lesson .trace-status + p {
+  color: var(--text);
+}
+.review-drawings {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.review-drawings div {
+  text-align: center;
+  background: var(--bg);
+  padding: 12px;
+  color: var(--dim);
+  font-size: 13px;
+  border-radius: 9px;
+}
+.sketch {
+  display: block;
+  max-height: 172px;
+  width: 100%;
+  margin: 10px auto 0;
+  color: var(--text);
+}
+@media (max-width: 800px) {
+  .drawing-heading {
+    margin: 19px 0 14px;
+  }
+  .draw-workspace {
+    grid-template-columns: 1fr 285px;
+  }
+  .draw-side {
+    padding: 17px;
+    gap: 16px;
+  }
+  .stroke-buttons button {
+    gap: 12px;
+  }
+}
+@media (max-width: 700px) {
+  .draw-workspace {
+    grid-template-columns: 100%;
+  }
+  .artboard {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .draw-edit {
+    padding: 3px 7px 0 15px;
+    min-height: 35px;
+  }
+  .draw-edit span,
+  .pad-legend,
+  .pad-aim {
+    font-size: 11px;
+  }
+  .pad-legend {
+    padding: 4px 3px 11px;
+  }
+  .draw-stage {
+    min-height: clamp(196px, 30dvh, 290px);
+  }
+  .drawing-heading {
+    margin: 13px 0;
+    gap: 2px;
+    font-size: 12px;
+  }
+  .drawing-heading h1 {
+    font-size: 21px;
+  }
+  .draw-side {
+    gap: 13px;
+    padding: 13px;
+  }
+  .draw-controls .draw-label {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    height: 36px;
+    width: 22%;
+    justify-content: center;
+  }
+  .draw-controls .draw-label h3,
+  .stroke-buttons kbd {
+    display: none;
+  }
+  .draw-controls {
+    position: relative;
+  }
+  .stroke-buttons {
+    grid-template-columns: repeat(3, 1fr);
+    margin: 0;
+    gap: 5px;
+  }
+  .stroke-buttons button {
+    flex-direction: column;
+    gap: 3px;
+    text-align: center;
+    padding: 6px 1px;
+    min-height: 0;
+    font-size: 12px;
+  }
+  .stroke-buttons .stroke-icon {
+    width: 33px;
+  }
+  .stroke-buttons small {
+    font-size: 10.5px;
+  }
+  .draw-ends {
+    width: 76%;
+    margin-top: 8px;
+  }
+  .draw-ends button {
+    min-height: 36px;
+    gap: 5px;
+  }
+  .draw-instruction {
+    border: 0;
+    padding: 0;
+    font-size: 13px;
+  }
+  .draw-instruction p {
+    font-size: 12.5px;
+    margin-top: 3px;
+  }
+  .draw-note {
+    font-size: 12px;
+    margin-top: 10px;
+  }
+  .draw-complete .chart-diagram {
+    max-height: 126px;
+    margin-top: 6px;
+  }
+  .draw-complete svg.lucide {
+    display: none;
+  }
+  .lesson .segments button {
+    font-size: 11px;
+  }
+  .lesson .trace {
+    max-height: 32dvh;
+  }
+}
+@media (max-width: 380px) {
+  .stroke-buttons button,
+  .draw-ends button,
+  .draw-label .text {
+    font-size: 11px;
+  }
+  .draw-controls .text {
+    gap: 3px;
+  }
+  .draw-side {
+    padding: 10px;
+  }
+  .draw-ends {
+    width: 76%;
+  }
+}
+.trace.depth-view {
+  cursor: auto;
+  touch-action: pan-y;
+}
+.lesson .tilt + p {
+  min-height: 79px;
+  color: var(--text);
+}
+.tilt {
+  margin-bottom: 13px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--dim);
+}
+.tilt input {
+  flex: 1;
+  padding: 0;
+  height: 22px;
+  margin: 0;
+}
+.tilt button,
+.tilt span {
+  width: 60px;
+  text-align: right;
+}
+
+.drawing-score {
+  margin: -5px 0 18px;
+  font-size: 13px;
+}
+.result-actions {
+  flex-wrap: wrap;
+}

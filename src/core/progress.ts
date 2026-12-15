@@ -1,11 +1,13 @@
 import { chart, type Geometry } from './chemistry'
 import { defaults, type Settings, type Mode } from './options'
+import type { Mark } from './drawing'
 export const skills = {
   molecular: 'Molecular geometry',
   electron: 'Electron geometry',
   angle: 'Bond angles',
   visual: 'Visual identification',
   reverse: 'Reverse recall',
+  drawing: 'Diagram drawing',
   table: 'Table reconstruction',
 }
 export type Skill = keyof typeof skills
@@ -25,6 +27,8 @@ export interface Attempt {
   formula?: string
   subtype?: string
   targetAngle?: number
+  sketch?: Mark[]
+  drawingLevel?: Settings['difficulty']
 }
 export interface Session {
   start: number
@@ -91,6 +95,7 @@ export function ratio(right: number, total: number) {
 }
 export const levels = ['Unseen', 'Learning', 'Familiar', 'Proficient', 'Mastered']
 const slowLimits: Partial<Record<Mode, number>> = {
+  draw: 45000,
   build: 24000,
   formula: 20000,
   table: 18000,

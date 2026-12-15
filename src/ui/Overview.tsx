@@ -26,7 +26,7 @@ export type Actions = {
   explore: (g: Geometry) => void
   practice: () => void
 }
-export const highlights: Mode[] = ['choice', 'recall', 'table', 'visual', 'speed']
+export const highlights: Mode[] = ['choice', 'draw', 'recall', 'table', 'visual']
 export function ModeRow({ mode, click }: { mode: Mode; click: () => void }) {
   const Icon = icons[mode]
   return (

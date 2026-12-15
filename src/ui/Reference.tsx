@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowRight, ChevronLeft, ChevronRight, Minus, Plus, RotateCcw } from 'lucide-react'
+import { ArrowRight, ChevronLeft, ChevronRight, Minus, PenTool, Plus, RotateCcw } from 'lucide-react'
 import {
   anglesText,
   chartAnglesText,
@@ -11,7 +11,7 @@ import {
   row,
   type Geometry,
 } from '../core/chemistry'
-import { defaults, target } from '../core/options'
+import { defaults, target, withMode } from '../core/options'
 import { ChartDiagram } from './ChartDiagram'
 import { Molecule } from './Molecule'
 import { Modal, Segments, Toggle } from './common'
@@ -126,6 +126,11 @@ export function Reference({ actions }: { actions: Actions }) {
           The IB HL chart labels selected angles. It rounds the tetrahedral angle to 109°. The ideal
           model uses 109.5° and also shows opposite bonds at 180° where applicable. In a diagram E is the
           central atom. In AXE notation A is the central atom and E counts lone pairs.
+        </p>
+        <p>
+          A line stays in the page. A filled wedge comes toward you and a dashed wedge goes away. Both
+          have their narrow tip at the central atom. A stroke ending in two dots shows where a lone pair
+          sits. Select a cell and choose Draw to practice it.
         </p>
         <p>
           Use the ideal electron angles as a starting point. Lone pairs can compress bond angles. Open
@@ -278,10 +283,16 @@ export function Explorer({
             )}
           </dl>
           <p>{g.note}</p>
-          <button className="primary" onClick={() => start(target(g))}>
-            Practice {g.axe}
-            <ArrowRight />
-          </button>
+          <div className="row chart-actions">
+            <button className="secondary" onClick={() => start(withMode(target(g), 'draw'))}>
+              <PenTool />
+              Draw {g.axe}
+            </button>
+            <button className="primary" onClick={() => start(target(g))}>
+              Practice {g.axe}
+              <ArrowRight />
+            </button>
+          </div>
         </div>
       </div>
     </Modal>
